@@ -1,0 +1,713 @@
+part of '../app.dart';
+
+class _Groups extends StatelessWidget {
+  const _Groups({
+    required this.api,
+    this.detailed = false,
+    this.onAddOrder,
+    this.onChanged,
+    this.status = 'active',
+  });
+  final StarkApiClient api;
+  final bool detailed;
+  final ValueChanged<String>? onAddOrder;
+  final VoidCallback? onChanged;
+  final String status;
+  @override
+  Widget build(BuildContext context) {
+    final future = status == 'all'
+        ? Future.wait([
+            api.groups(status: 'active'),
+            api.groups(status: 'closed'),
+          ]).then((parts) => [...parts[0], ...parts[1]])
+        : api.groups(status: status);
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting)
+          return const _Loading();
+        if (snapshot.hasError)
+          return _Error(message: snapshot.error.toString());
+        final groups = snapshot.data!;
+        if (groups.isEmpty)
+          return const _Empty(message: 'Aucun groupe dans ce filtre.');
+        return _Surface(
+          child: Column(
+            children: [
+              for (final group in groups)
+                ListTile(
+                  onTap: detailed
+                      ? () => showDialog(
+                          context: context,
+                          builder: (_) => _GroupDetailsDialogLive(
+                            api: api,
+                            groupId: group['id'] as String,
+                            onChanged: onChanged,
+                          ),
+                        )
+                      : null,
+                  leading: Icon(
+                    Icons.people_alt_outlined,
+                    color: group['status'] == 'closed' ? muted : orange,
+                  ),
+                  title: Text(
+                    'Commande #${group['displayNumber']} ${group['name'] ?? ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  subtitle: Text(
+                    '${group['peopleCount'] ?? '—'} personne(s) · ${group['status'] == 'closed' ? 'Commande clôturée' : 'Commande active'}',
+                    style: const TextStyle(color: muted, fontSize: 12),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${group['totalAmount']} F',
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                      if (detailed && group['status'] != 'closed')
+                        IconButton(
+                          tooltip: 'Ajouter une commande',
+                          onPressed: () =>
+                              onAddOrder?.call(group['id'] as String),
+                          icon: const Icon(
+                            Icons.add_circle_outline,
+                            color: orange,
+                          ),
+                        ),
+                      if (detailed) const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ProductCatalog extends StatefulWidget {
+  const _ProductCatalog({required this.api});
+  final StarkApiClient api;
+  @override
+  State<_ProductCatalog> createState() => _ProductCatalogState();
+}
+
+class _ProductCatalogState extends State<_ProductCatalog> {
+  int refresh = 0;
+  String stockFilter = 'all';
+  String categoryFilter = 'Toutes';
+
+  Future<void> _edit([Map<String, dynamic>? product]) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) => _ProductDialog(api: widget.api, product: product),
+    );
+    if (result == true && mounted) setState(() => refresh++);
+  }
+
+  Future<void> _movement(Map<String, dynamic> product, String type) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (_) =>
+          _StockMovementDialog(api: widget.api, product: product, type: type),
+    );
+    if (result == true && mounted) setState(() => refresh++);
+  }
+
+  Future<void> _history() async {
+    await showDialog(
+      context: context,
+      builder: (_) => _MovementHistoryDialog(api: widget.api),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Catalogue et stock',
+              style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _history,
+                  icon: const Icon(Icons.history),
+                  label: const Text('Mouvements'),
+                ),
+                FilledButton.icon(
+                  onPressed: () => _edit(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nouveau produit'),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Gérez les produits et les quantités réellement disponibles.',
+          style: TextStyle(color: muted),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final option in const [
+              ('all', 'Tous'),
+              ('low', 'Stock faible'),
+              ('empty', 'Épuisés'),
+            ])
+              ChoiceChip(
+                label: Text(option.$2),
+                selected: stockFilter == option.$1,
+                selectedColor: const Color(0xFFFFE5D6),
+                onSelected: (_) => setState(() => stockFilter = option.$1),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final category in ['Toutes', ...productCategories])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(category),
+                    selected: categoryFilter == category,
+                    selectedColor: const Color(0xFFFFE5D6),
+                    onSelected: (_) =>
+                        setState(() => categoryFilter = category),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        FutureBuilder<List<Map<String, dynamic>>>(
+          key: ValueKey(refresh),
+          future: widget.api.products(),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting)
+              return const _Loading();
+            if (snapshot.hasError)
+              return _Error(message: snapshot.error.toString());
+            final products = snapshot.data!.where((p) {
+              final quantity = p['stockQuantity'] as int;
+              final threshold = p['lowStockThreshold'] as int;
+              return (stockFilter == 'low'
+                      ? quantity <= threshold && quantity > 0
+                      : stockFilter == 'empty'
+                      ? quantity == 0
+                      : true) &&
+                  (categoryFilter == 'Toutes' ||
+                      p['category'] == categoryFilter);
+            }).toList();
+            if (products.isEmpty)
+              return const _Empty(message: 'Aucun produit pour ce filtre.');
+            return LayoutBuilder(
+              builder: (_, constraints) {
+                final columns = constraints.maxWidth >= 1050
+                    ? 6
+                    : constraints.maxWidth >= 650
+                    ? 4
+                    : 2;
+                return GridView.count(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisCount: columns,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1,
+                  children: [
+                    for (final product in products)
+                      _CatalogProductRow(
+                        product: product,
+                        api: widget.api,
+                        onEdit: () => _edit(product),
+                        onChanged: () => setState(() => refresh++),
+                        onRestock: () => _movement(product, 'restock'),
+                        onWithdraw: () => _movement(product, 'withdrawal'),
+                        onAdjust: () => _movement(product, 'adjustment'),
+                      ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _CatalogProductRow extends StatelessWidget {
+  const _CatalogProductRow({
+    required this.product,
+    required this.api,
+    required this.onEdit,
+    required this.onChanged,
+    required this.onRestock,
+    required this.onWithdraw,
+    required this.onAdjust,
+  });
+  final Map<String, dynamic> product;
+  final StarkApiClient api;
+  final VoidCallback onEdit;
+  final VoidCallback onChanged;
+  final VoidCallback onRestock;
+  final VoidCallback onWithdraw;
+  final VoidCallback onAdjust;
+  @override
+  Widget build(BuildContext context) {
+    final available = product['isAvailable'] == true;
+    final quantity = product['stockQuantity'] as int;
+    final threshold = product['lowStockThreshold'] as int;
+    final warning = quantity <= threshold;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(cardRadius),
+        side: cardBorder,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(
+                  Icons.local_drink_outlined,
+                  color: available ? (warning ? orange : Colors.green) : muted,
+                  size: 28,
+                ),
+                Row(
+                  children: [
+                    PopupMenuButton<String>(
+                      onSelected: (value) {
+                        if (value == 'add') onRestock();
+                        if (value == 'remove') onWithdraw();
+                        if (value == 'adjust') onAdjust();
+                        if (value == 'edit') onEdit();
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(
+                          value: 'add',
+                          child: Text('Ajouter du stock'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'remove',
+                          child: Text('Retirer du stock'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'adjust',
+                          child: Text('Corriger l’inventaire'),
+                        ),
+                        const PopupMenuItem(
+                          value: 'edit',
+                          child: Text('Modifier'),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      tooltip: available ? 'Désactiver' : 'Activer',
+                      onPressed: () async {
+                        await api.updateProduct(
+                          product['id'] as String,
+                          isAvailable: !available,
+                        );
+                        onChanged();
+                      },
+                      icon: Icon(
+                        available
+                            ? Icons.visibility_off_outlined
+                            : Icons.visibility_outlined,
+                        color: orange,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const Spacer(),
+            Text(
+              '${product['name']}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            Text(
+              '${product['category']}',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: muted, fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$quantity ${product['stockUnit']}',
+              style: TextStyle(
+                color: warning ? orange : muted,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              '${product['salePrice']} F',
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StockMovementDialog extends StatefulWidget {
+  const _StockMovementDialog({
+    required this.api,
+    required this.product,
+    required this.type,
+  });
+  final StarkApiClient api;
+  final Map<String, dynamic> product;
+  final String type;
+  @override
+  State<_StockMovementDialog> createState() => _StockMovementDialogState();
+}
+
+class _StockMovementDialogState extends State<_StockMovementDialog> {
+  final quantity = TextEditingController();
+  final reason = TextEditingController();
+  bool saving = false;
+  String? error;
+  String get title => widget.type == 'restock'
+      ? 'Entrée de stock'
+      : widget.type == 'withdrawal'
+      ? 'Retrait de stock'
+      : 'Correction d’inventaire';
+  @override
+  void dispose() {
+    quantity.dispose();
+    reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('$title — ${widget.product['name']}'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: quantity,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          onSubmitted: saving ? null : (_) => _save(),
+          decoration: InputDecoration(
+            labelText: widget.type == 'adjustment'
+                ? 'Nouveau stock réel'
+                : 'Quantité',
+          ),
+        ),
+        TextField(
+          controller: reason,
+          onSubmitted: saving ? null : (_) => _save(),
+          decoration: const InputDecoration(labelText: 'Motif (facultatif)'),
+        ),
+        if (error != null)
+          Text(error!, style: const TextStyle(color: Colors.red)),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: saving ? null : () => Navigator.pop(context),
+        child: const Text('Annuler'),
+      ),
+      FilledButton(
+        onPressed: saving ? null : _save,
+        child: Text(saving ? 'Enregistrement…' : 'Valider'),
+      ),
+    ],
+  );
+  Future<void> _save() async {
+    final value = int.tryParse(quantity.text);
+    if (value == null ||
+        value < 0 ||
+        (widget.type != 'adjustment' && value == 0)) {
+      setState(() => error = 'Saisis une quantité valide.');
+      return;
+    }
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      if (widget.type == 'restock') {
+        await widget.api.restock(
+          widget.product['id'] as String,
+          value,
+          reason: reason.text,
+        );
+      } else {
+        await widget.api.adjustStock(
+          widget.product['id'] as String,
+          movementType: widget.type,
+          quantity: value,
+          reason: reason.text,
+        );
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (e, stack) {
+      FrontendLog.error('Mouvement de stock impossible', e, stack);
+      if (mounted)
+        setState(() {
+          saving = false;
+          error = e.toString();
+        });
+    }
+  }
+}
+
+class _MovementHistoryDialog extends StatelessWidget {
+  const _MovementHistoryDialog({required this.api});
+  final StarkApiClient api;
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Historique des mouvements'),
+    content: FutureBuilder<List<Map<String, dynamic>>>(
+      future: api.inventoryMovements(),
+      builder: (_, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting)
+          return const SizedBox(
+            width: 500,
+            height: 150,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        if (snapshot.hasError) return Text(snapshot.error.toString());
+        final movements = snapshot.data!;
+        return SizedBox(
+          width: 560,
+          height: 420,
+          child: movements.isEmpty
+              ? const Text('Aucun mouvement enregistré.')
+              : ListView.builder(
+                  itemCount: movements.length,
+                  itemBuilder: (_, index) {
+                    final movement = movements[index];
+                    final delta = movement['quantityDelta'] as int;
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      color: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(cardRadius),
+                        side: cardBorder,
+                      ),
+                      child: ListTile(
+                        leading: Icon(
+                          delta >= 0
+                              ? Icons.arrow_downward
+                              : Icons.arrow_upward,
+                          color: delta >= 0 ? Colors.green : orange,
+                        ),
+                        title: Text(
+                          '${movement['movementType']} · ${delta >= 0 ? '+' : ''}$delta',
+                        ),
+                        subtitle: Text(
+                          'Stock après : ${movement['quantityAfter']} · ${movement['reason'] ?? 'Sans motif'}',
+                        ),
+                        trailing: Text(
+                          '${movement['createdAt']}'.replaceFirst('T', '\n'),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        );
+      },
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Fermer'),
+      ),
+    ],
+  );
+}
+
+class _ProductDialog extends StatefulWidget {
+  const _ProductDialog({required this.api, this.product});
+  final StarkApiClient api;
+  final Map<String, dynamic>? product;
+  @override
+  State<_ProductDialog> createState() => _ProductDialogState();
+}
+
+class _ProductDialogState extends State<_ProductDialog> {
+  late final TextEditingController name;
+  late final TextEditingController category;
+  late final TextEditingController price;
+  late final TextEditingController unit;
+  late final TextEditingController threshold;
+  late final TextEditingController stock;
+  bool saving = false;
+  String? error;
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.product;
+    name = TextEditingController(text: p?['name'] as String? ?? '');
+    category = TextEditingController(text: p?['category'] as String? ?? '');
+    price = TextEditingController(text: p?['salePrice']?.toString() ?? '');
+    unit = TextEditingController(
+      text: p?['stockUnit'] as String? ?? 'bouteille',
+    );
+    threshold = TextEditingController(
+      text: p?['lowStockThreshold']?.toString() ?? '0',
+    );
+    stock = TextEditingController(text: p?['stockQuantity']?.toString() ?? '0');
+  }
+
+  @override
+  void dispose() {
+    name.dispose();
+    category.dispose();
+    price.dispose();
+    unit.dispose();
+    threshold.dispose();
+    stock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = {
+      ...productCategories,
+      if (category.text.isNotEmpty &&
+          !productCategories.contains(category.text))
+        category.text,
+    }.toList();
+    return AlertDialog(
+      title: Text(
+        widget.product == null ? 'Nouveau produit' : 'Modifier le produit',
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: name,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: 'Nom'),
+            ),
+            DropdownButtonFormField<String>(
+              initialValue: categories.contains(category.text)
+                  ? category.text
+                  : null,
+              decoration: const InputDecoration(labelText: 'Catégorie'),
+              items: [
+                for (final item in categories)
+                  DropdownMenuItem(value: item, child: Text(item)),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => category.text = value);
+              },
+            ),
+            TextField(
+              controller: price,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Prix de vente (F)'),
+            ),
+            TextField(
+              controller: unit,
+              decoration: const InputDecoration(labelText: 'Unité de stock'),
+            ),
+            TextField(
+              controller: threshold,
+              keyboardType: TextInputType.number,
+              onSubmitted: widget.product == null ? null : (_) => _save(),
+              decoration: const InputDecoration(labelText: 'Seuil d’alerte'),
+            ),
+            if (widget.product == null)
+              TextField(
+                controller: stock,
+                keyboardType: TextInputType.number,
+                onSubmitted: saving ? null : (_) => _save(),
+                decoration: const InputDecoration(
+                  labelText: 'Quantité initiale',
+                ),
+              ),
+            if (error != null)
+              Text(error!, style: const TextStyle(color: Colors.red)),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: saving ? null : () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: saving ? null : _save,
+          child: Text(saving ? 'Enregistrement…' : 'Enregistrer'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      final values = {
+        'name': name.text,
+        'category': category.text,
+        'salePrice': int.tryParse(price.text) ?? -1,
+        'stockUnit': unit.text,
+        'lowStockThreshold': int.tryParse(threshold.text) ?? -1,
+        'stockQuantity': int.tryParse(stock.text) ?? -1,
+      };
+      if (widget.product == null) {
+        await widget.api.createProduct(
+          name: values['name'] as String,
+          category: values['category'] as String,
+          salePrice: values['salePrice'] as int,
+          stockUnit: values['stockUnit'] as String,
+          lowStockThreshold: values['lowStockThreshold'] as int,
+          stockQuantity: values['stockQuantity'] as int,
+        );
+      } else {
+        await widget.api.updateProduct(
+          widget.product!['id'] as String,
+          name: values['name'] as String,
+          category: values['category'] as String,
+          salePrice: values['salePrice'] as int,
+          stockUnit: values['stockUnit'] as String,
+          lowStockThreshold: values['lowStockThreshold'] as int,
+        );
+      }
+      if (mounted) Navigator.pop(context, true);
+    } catch (e, stack) {
+      FrontendLog.error('Enregistrement produit impossible', e, stack);
+      if (mounted)
+        setState(() {
+          saving = false;
+          error = e.toString();
+        });
+    }
+  }
+}
