@@ -4,6 +4,7 @@ class Product {
     required this.name,
     required this.category,
     required this.salePrice,
+    required this.purchasePrice,
     required this.stockUnit,
     required this.stockQuantity,
     required this.lowStockThreshold,
@@ -14,6 +15,7 @@ class Product {
   final String name;
   final String category;
   final int salePrice;
+  final int purchasePrice;
   final String stockUnit;
   final int stockQuantity;
   final int lowStockThreshold;
@@ -24,6 +26,7 @@ class Product {
     'name': name,
     'category': category,
     'salePrice': salePrice,
+    'purchasePrice': purchasePrice,
     'stockUnit': stockUnit,
     'stockQuantity': stockQuantity,
     'lowStockThreshold': lowStockThreshold,

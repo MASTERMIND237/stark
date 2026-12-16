@@ -35,6 +35,7 @@ class BarApi {
         name: body['name'] as String? ?? '',
         category: body['category'] as String? ?? '',
         salePrice: body['salePrice'] as int? ?? -1,
+        purchasePrice: body['purchasePrice'] as int? ?? 0,
         stockUnit: body['stockUnit'] as String? ?? '',
         lowStockThreshold: body['lowStockThreshold'] as int? ?? 0,
         stockQuantity: body['stockQuantity'] as int? ?? 0,
@@ -48,6 +49,7 @@ class BarApi {
         name: body['name'] as String?,
         category: body['category'] as String?,
         salePrice: body['salePrice'] as int?,
+        purchasePrice: body['purchasePrice'] as int?,
         stockUnit: body['stockUnit'] as String?,
         lowStockThreshold: body['lowStockThreshold'] as int?,
         isAvailable: body['isAvailable'] as bool?,
@@ -108,10 +110,17 @@ class BarApi {
       );
       return _json(group.toJson(), status: 201);
     });
-    router.post(
-      '/groups/<id>/close',
-      (Request request, String id) => _json(service.closeGroup(id).toJson()),
-    );
+    router.post('/groups/<id>/close', (Request request, String id) async {
+      final body = await _body(request);
+      return _json(
+        service
+            .closeGroup(
+              id,
+              paymentMethod: body['paymentMethod'] as String? ?? 'cash',
+            )
+            .toJson(),
+      );
+    });
     router.post(
       '/groups/<id>/reopen',
       (Request request, String id) => _json(service.reopenGroup(id).toJson()),
@@ -171,6 +180,16 @@ class BarApi {
         ),
       ),
     );
+    router.get('/sales-report', (Request request) {
+      final fromText = request.url.queryParameters['from'];
+      final toText = request.url.queryParameters['to'];
+      final from = DateTime.tryParse(fromText ?? '');
+      final to = DateTime.tryParse(toText ?? '');
+      if (from == null || to == null || to.isBefore(from)) {
+        throw const BackendException('Période de rapport invalide.');
+      }
+      return _json(service.salesReport(from: from, to: to));
+    });
     router.post('/client-errors', (Request request) async {
       final body = await _body(request);
       stdout.writeln(

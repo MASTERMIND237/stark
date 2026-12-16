@@ -52,6 +52,19 @@ class StarkApiClient {
   Future<Map<String, dynamic>> analytics({String period = 'day'}) =>
       _get('/analytics?period=$period');
 
+  Future<Map<String, dynamic>> salesReport({
+    required DateTime from,
+    required DateTime to,
+  }) {
+    final query = Uri(
+      queryParameters: {'from': _dateOnly(from), 'to': _dateOnly(to)},
+    ).query;
+    return _get('/sales-report?$query');
+  }
+
+  String _dateOnly(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+
   Future<List<Map<String, dynamic>>> salesHistory({int days = 30}) async =>
       _list(await _get('/sales-history?days=$days'));
 
@@ -62,6 +75,7 @@ class StarkApiClient {
     required String name,
     required String category,
     required int salePrice,
+    int purchasePrice = 0,
     required String stockUnit,
     int lowStockThreshold = 0,
     int stockQuantity = 0,
@@ -69,6 +83,7 @@ class StarkApiClient {
     'name': name,
     'category': category,
     'salePrice': salePrice,
+    'purchasePrice': purchasePrice,
     'stockUnit': stockUnit,
     'lowStockThreshold': lowStockThreshold,
     'stockQuantity': stockQuantity,
@@ -93,6 +108,7 @@ class StarkApiClient {
     String? name,
     String? category,
     int? salePrice,
+    int? purchasePrice,
     String? stockUnit,
     int? lowStockThreshold,
     bool? isAvailable,
@@ -100,6 +116,7 @@ class StarkApiClient {
     'name': name,
     'category': category,
     'salePrice': salePrice,
+    'purchasePrice': purchasePrice,
     'stockUnit': stockUnit,
     'lowStockThreshold': lowStockThreshold,
     'isAvailable': isAvailable,
@@ -111,8 +128,10 @@ class StarkApiClient {
   Future<Map<String, dynamic>> undoOrder(String orderId) =>
       _delete('/orders/$orderId');
 
-  Future<Map<String, dynamic>> closeGroup(String groupId) =>
-      _post('/groups/$groupId/close', {});
+  Future<Map<String, dynamic>> closeGroup(
+    String groupId, {
+    String paymentMethod = 'cash',
+  }) => _post('/groups/$groupId/close', {'paymentMethod': paymentMethod});
 
   Future<Map<String, dynamic>> reopenGroup(String groupId) =>
       _post('/groups/$groupId/reopen', {});

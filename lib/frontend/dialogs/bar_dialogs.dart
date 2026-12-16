@@ -190,7 +190,31 @@ class _GroupDetailsDialogLiveState extends State<_GroupDetailsDialogLive> {
             if (reopening) {
               await widget.api.reopenGroup(widget.groupId);
             } else {
-              await widget.api.closeGroup(widget.groupId);
+              final paymentMethod = await showDialog<String>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Mode de paiement'),
+                  content: const Text(
+                    'Choisissez le mode de paiement de cette commande.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext, 'cash'),
+                      child: const Text('Caisse'),
+                    ),
+                    FilledButton(
+                      onPressed: () =>
+                          Navigator.pop(dialogContext, 'mobile_money'),
+                      child: const Text('Mobile Money'),
+                    ),
+                  ],
+                ),
+              );
+              if (paymentMethod == null || !context.mounted) return;
+              await widget.api.closeGroup(
+                widget.groupId,
+                paymentMethod: paymentMethod,
+              );
             }
             widget.onChanged?.call();
             if (context.mounted) {

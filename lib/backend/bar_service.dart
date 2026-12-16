@@ -23,6 +23,7 @@ class BarService {
     required String name,
     required String category,
     required int salePrice,
+    int purchasePrice = 0,
     required String stockUnit,
     int lowStockThreshold = 0,
     int stockQuantity = 0,
@@ -34,7 +35,10 @@ class BarService {
         'Nom, catégorie et unité sont obligatoires.',
       );
     }
-    if (salePrice < 0 || lowStockThreshold < 0 || stockQuantity < 0) {
+    if (salePrice < 0 ||
+        purchasePrice < 0 ||
+        lowStockThreshold < 0 ||
+        stockQuantity < 0) {
       throw const BackendException(
         'Le prix et le seuil ne peuvent pas être négatifs.',
       );
@@ -44,12 +48,13 @@ class BarService {
     _db.execute('BEGIN IMMEDIATE');
     try {
       _db.execute(
-        'INSERT INTO products (id,name,category,sale_price,stock_unit,stock_quantity,low_stock_threshold,is_available,created_at,updated_at) VALUES (?,?,?,?,?,?,?,1,?,?)',
+        'INSERT INTO products (id,name,category,sale_price,purchase_price,stock_unit,stock_quantity,low_stock_threshold,is_available,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,1,?,?)',
         [
           id,
           name.trim(),
           _normalizeCategory(category),
           salePrice,
+          purchasePrice,
           stockUnit.trim(),
           stockQuantity,
           lowStockThreshold,
@@ -86,6 +91,7 @@ class BarService {
     String? name,
     String? category,
     int? salePrice,
+    int? purchasePrice,
     String? stockUnit,
     int? lowStockThreshold,
     bool? isAvailable,
@@ -100,6 +106,7 @@ class BarService {
         : _normalizeCategory(category);
     final nextUnit = stockUnit ?? current['stock_unit'] as String;
     final nextPrice = salePrice ?? current['sale_price'] as int;
+    final nextPurchasePrice = purchasePrice ?? current['purchase_price'] as int;
     final nextThreshold =
         lowStockThreshold ?? current['low_stock_threshold'] as int;
     if (nextName.trim().isEmpty ||
@@ -108,16 +115,17 @@ class BarService {
       throw const BackendException(
         'Nom, catégorie et unité sont obligatoires.',
       );
-    if (nextPrice < 0 || nextThreshold < 0)
+    if (nextPrice < 0 || nextPurchasePrice < 0 || nextThreshold < 0)
       throw const BackendException(
         'Le prix et le seuil ne peuvent pas être négatifs.',
       );
     _db.execute(
-      'UPDATE products SET name=?, category=?, sale_price=?, stock_unit=?, low_stock_threshold=?, is_available=?, updated_at=? WHERE id=?',
+      'UPDATE products SET name=?, category=?, sale_price=?, purchase_price=?, stock_unit=?, low_stock_threshold=?, is_available=?, updated_at=? WHERE id=?',
       [
         nextName.trim(),
         nextCategory.trim(),
         nextPrice,
+        nextPurchasePrice,
         nextUnit.trim(),
         nextThreshold,
         (isAvailable ?? (current['is_available'] as int == 1)) ? 1 : 0,
@@ -168,11 +176,18 @@ class BarService {
     );
   }
 
-  Group closeGroup(String groupId) {
+  Group closeGroup(String groupId, {String paymentMethod = 'cash'}) {
     final group = getGroup(groupId);
     if (group == null)
       throw const BackendException('Groupe introuvable.', statusCode: 404);
     if (group.status == 'closed') return group;
+    if (!{'cash', 'mobile_money'}.contains(paymentMethod)) {
+      throw const BackendException('Mode de paiement invalide.');
+    }
+    _db.execute(
+      'UPDATE orders SET payment_method = ? WHERE group_id = ? AND status = \'validated\'',
+      [paymentMethod, groupId],
+    );
     _db.execute('UPDATE groups SET status = ?, closed_at = ? WHERE id = ?', [
       'closed',
       DateTime.now().toUtc().toIso8601String(),
@@ -884,6 +899,120 @@ class BarService {
     };
   }
 
+  Map<String, Object?> salesReport({
+    required DateTime from,
+    required DateTime to,
+  }) {
+    final start = DateTime.utc(from.year, from.month, from.day);
+    final end = DateTime.utc(
+      to.year,
+      to.month,
+      to.day,
+    ).add(const Duration(days: 1));
+    final orders = _db.select(
+      "SELECT id, total_amount, payment_method FROM orders WHERE status = 'validated' AND validated_at >= ? AND validated_at < ?",
+      [start.toIso8601String(), end.toIso8601String()],
+    );
+    final categories = <String, Map<String, Object?>>{};
+    final products = <String, Map<String, Object?>>{};
+    final payments = <String, int>{'cash': 0, 'mobile_money': 0};
+    var gross = 0;
+    var cost = 0;
+    for (final order in orders) {
+      final total = order['total_amount'] as int;
+      gross += total;
+      final method = order['payment_method'] as String? ?? 'cash';
+      payments[method] = (payments[method] ?? 0) + total;
+      final items = _db.select(
+        'SELECT oi.*, p.category, p.purchase_price FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ?',
+        [order['id']],
+      );
+      for (final item in items) {
+        final category = _analyticsCategory(item['category'] as String);
+        final quantity = item['quantity'] as int;
+        final lineRevenue = item['line_total'] as int;
+        final lineCost = quantity * (item['purchase_price'] as int);
+        cost += lineCost;
+        final categoryRow = categories.putIfAbsent(
+          category,
+          () => {
+            'category': category,
+            'netRevenue': 0,
+            'purchaseCost': 0,
+            'quantity': 0,
+          },
+        );
+        categoryRow['netRevenue'] =
+            (categoryRow['netRevenue'] as int) + lineRevenue;
+        categoryRow['purchaseCost'] =
+            (categoryRow['purchaseCost'] as int) + lineCost;
+        categoryRow['quantity'] = (categoryRow['quantity'] as int) + quantity;
+        final productName = item['product_name_snapshot'] as String;
+        final productRow = products.putIfAbsent(
+          productName,
+          () => {
+            'product': productName,
+            'category': category,
+            'netRevenue': 0,
+            'purchaseCost': 0,
+            'quantity': 0,
+          },
+        );
+        productRow['netRevenue'] =
+            (productRow['netRevenue'] as int) + lineRevenue;
+        productRow['purchaseCost'] =
+            (productRow['purchaseCost'] as int) + lineCost;
+        productRow['quantity'] = (productRow['quantity'] as int) + quantity;
+      }
+    }
+    for (final row in categories.values) {
+      row['grossMargin'] =
+          (row['netRevenue'] as int) - (row['purchaseCost'] as int);
+    }
+    for (final row in products.values) {
+      row['grossMargin'] =
+          (row['netRevenue'] as int) - (row['purchaseCost'] as int);
+    }
+    final stockVariance = <Map<String, Object?>>[];
+    for (final product in _db.select(
+      'SELECT id, name, stock_quantity FROM products',
+    )) {
+      final sold =
+          _db.select(
+                "SELECT COALESCE(SUM(oi.quantity), 0) AS value FROM order_items oi JOIN orders o ON o.id = oi.order_id WHERE oi.product_id = ? AND o.status = 'validated' AND o.validated_at >= ? AND o.validated_at < ?",
+                [product['id'], start.toIso8601String(), end.toIso8601String()],
+              ).single['value']
+              as int;
+      final movements =
+          _db.select(
+                "SELECT COALESCE(SUM(quantity_delta), 0) AS value FROM inventory_movements WHERE product_id = ? AND created_at >= ? AND created_at < ? AND movement_type != 'adjustment'",
+                [product['id'], start.toIso8601String(), end.toIso8601String()],
+              ).single['value']
+              as int;
+      stockVariance.add({
+        'product': product['name'],
+        'theoreticalConsumption': sold,
+        'movementConsumption': -movements,
+        'difference': (-movements) - sold,
+        'currentStock': product['stock_quantity'],
+      });
+    }
+    return {
+      'from': start.toIso8601String(),
+      'to': end.toIso8601String(),
+      'grossRevenue': gross,
+      'netRevenue': gross,
+      'orderCount': orders.length,
+      'averageOrder': orders.isEmpty ? 0 : gross ~/ orders.length,
+      'purchaseCost': cost,
+      'grossMargin': gross - cost,
+      'payments': payments,
+      'categories': categories.values.toList(),
+      'products': products.values.toList(),
+      'stockVariance': stockVariance,
+    };
+  }
+
   (DateTime, DateTime) _analyticsRange(String period) {
     final now = DateTime.now().toUtc();
     final today = DateTime.utc(now.year, now.month, now.day);
@@ -911,25 +1040,16 @@ class BarService {
     return iso.substring(0, 10);
   }
 
-  String _analyticsCategory(String category) {
-    final value = category.toLowerCase();
-    if (value.contains('bière') || value.contains('biere')) return 'Bières';
-    if (value.contains('cocktail')) return 'Cocktails';
-    if (value.contains('vin')) return 'Vins';
-    if (value.contains('spirit') ||
-        value.contains('whisky') ||
-        value.contains('rhum'))
-      return 'Spiritueux';
-    if (value.contains('soft') ||
-        value.contains('non alcool') ||
-        value.contains('jus') ||
-        value.contains('eau'))
-      return 'Softs';
-    return category;
-  }
+  String _analyticsCategory(String category) => _normalizeCategory(category);
 
   String _normalizeCategory(String category) {
-    final value = category.trim().toLowerCase();
+    final value = category
+        .trim()
+        .toLowerCase()
+        .replaceAll('é', 'e')
+        .replaceAll('è', 'e')
+        .replaceAll('ê', 'e')
+        .replaceAll('ë', 'e');
     if (value.contains('bier') || value.contains('beer')) return 'Bières';
     if (value.contains('cocktail')) return 'Cocktails';
     if (value.contains('vin') || value.contains('wine')) return 'Vins';
@@ -977,6 +1097,7 @@ class BarService {
     name: row['name'] as String,
     category: row['category'] as String,
     salePrice: row['sale_price'] as int,
+    purchasePrice: row['purchase_price'] as int,
     stockUnit: row['stock_unit'] as String,
     stockQuantity: row['stock_quantity'] as int,
     lowStockThreshold: row['low_stock_threshold'] as int,

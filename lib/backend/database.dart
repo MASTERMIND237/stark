@@ -43,6 +43,7 @@ class BarDatabase {
         name TEXT NOT NULL,
         category TEXT NOT NULL,
         sale_price INTEGER NOT NULL CHECK (sale_price >= 0),
+        purchase_price INTEGER NOT NULL DEFAULT 0,
         stock_unit TEXT NOT NULL,
         stock_quantity INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
         low_stock_threshold INTEGER NOT NULL DEFAULT 0 CHECK (low_stock_threshold >= 0),
@@ -51,18 +52,37 @@ class BarDatabase {
         updated_at TEXT NOT NULL
       )
     ''');
+    final productColumns = _db
+        .select('PRAGMA table_info(products)')
+        .map((row) => row['name'])
+        .toSet();
+    if (!productColumns.contains('purchase_price')) {
+      _db.execute(
+        'ALTER TABLE products ADD COLUMN purchase_price INTEGER NOT NULL DEFAULT 0',
+      );
+    }
     _db.execute('''
       CREATE TABLE IF NOT EXISTS orders (
         id TEXT PRIMARY KEY,
         group_id TEXT NOT NULL REFERENCES groups(id),
         status TEXT NOT NULL CHECK (status IN ('validated', 'cancelled')),
         total_amount INTEGER NOT NULL CHECK (total_amount >= 0),
+        payment_method TEXT NOT NULL DEFAULT 'cash',
         created_at TEXT NOT NULL,
         validated_at TEXT NOT NULL,
         cancelled_at TEXT,
         cancellation_reason TEXT
       )
     ''');
+    final orderColumns = _db
+        .select('PRAGMA table_info(orders)')
+        .map((row) => row['name'])
+        .toSet();
+    if (!orderColumns.contains('payment_method')) {
+      _db.execute(
+        "ALTER TABLE orders ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'cash'",
+      );
+    }
     _db.execute('''
       CREATE TABLE IF NOT EXISTS order_items (
         id TEXT PRIMARY KEY,

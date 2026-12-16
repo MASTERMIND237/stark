@@ -747,6 +747,7 @@ class _ProductDialogState extends State<_ProductDialog> {
   late final TextEditingController name;
   late final TextEditingController category;
   late final TextEditingController price;
+  late final TextEditingController purchasePrice;
   late final TextEditingController unit;
   late final TextEditingController threshold;
   late final TextEditingController stock;
@@ -759,6 +760,9 @@ class _ProductDialogState extends State<_ProductDialog> {
     name = TextEditingController(text: p?['name'] as String? ?? '');
     category = TextEditingController(text: p?['category'] as String? ?? '');
     price = TextEditingController(text: p?['salePrice']?.toString() ?? '');
+    purchasePrice = TextEditingController(
+      text: p?['purchasePrice']?.toString() ?? '0',
+    );
     unit = TextEditingController(
       text: p?['stockUnit'] as String? ?? 'bouteille',
     );
@@ -773,6 +777,7 @@ class _ProductDialogState extends State<_ProductDialog> {
     name.dispose();
     category.dispose();
     price.dispose();
+    purchasePrice.dispose();
     unit.dispose();
     threshold.dispose();
     stock.dispose();
@@ -817,6 +822,11 @@ class _ProductDialogState extends State<_ProductDialog> {
               controller: price,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: 'Prix de vente (F)'),
+            ),
+            TextField(
+              controller: purchasePrice,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Coût d’achat (F)'),
             ),
             TextField(
               controller: unit,
@@ -865,6 +875,7 @@ class _ProductDialogState extends State<_ProductDialog> {
         'name': name.text,
         'category': category.text,
         'salePrice': int.tryParse(price.text) ?? -1,
+        'purchasePrice': int.tryParse(purchasePrice.text) ?? -1,
         'stockUnit': unit.text,
         'lowStockThreshold': int.tryParse(threshold.text) ?? -1,
         'stockQuantity': int.tryParse(stock.text) ?? -1,
@@ -874,6 +885,7 @@ class _ProductDialogState extends State<_ProductDialog> {
           name: values['name'] as String,
           category: values['category'] as String,
           salePrice: values['salePrice'] as int,
+          purchasePrice: values['purchasePrice'] as int,
           stockUnit: values['stockUnit'] as String,
           lowStockThreshold: values['lowStockThreshold'] as int,
           stockQuantity: values['stockQuantity'] as int,
@@ -884,6 +896,7 @@ class _ProductDialogState extends State<_ProductDialog> {
           name: values['name'] as String,
           category: values['category'] as String,
           salePrice: values['salePrice'] as int,
+          purchasePrice: values['purchasePrice'] as int,
           stockUnit: values['stockUnit'] as String,
           lowStockThreshold: values['lowStockThreshold'] as int,
         );

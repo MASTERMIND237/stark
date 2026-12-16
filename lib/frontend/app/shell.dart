@@ -32,6 +32,7 @@ class _BarWebShellState extends State<BarWebShell> {
     'Stock',
     'Historiques',
     'Statistiques',
+    'Rapports de vente',
   ];
   @override
   void dispose() {
@@ -110,6 +111,10 @@ class _BarWebShellState extends State<BarWebShell> {
                   icon: Icon(Icons.bar_chart_outlined),
                   label: 'Stats',
                 ),
+                NavigationDestination(
+                  icon: Icon(Icons.description_outlined),
+                  label: 'Rapports',
+                ),
               ],
             )
           : null,
@@ -154,6 +159,7 @@ class _SideBar extends StatelessWidget {
           (Icons.inventory_2_outlined, 'Stock'),
           (Icons.history, 'Historiques'),
           (Icons.bar_chart_outlined, 'Statistiques'),
+          (Icons.description_outlined, 'Rapports de vente'),
         ])
           _Nav(
             icon: item.$1,
@@ -166,6 +172,7 @@ class _SideBar extends StatelessWidget {
                   'Stock',
                   'Historiques',
                   'Statistiques',
+                  'Rapports de vente',
                 ].indexOf(item.$2),
             onTap: () => onTab(
               [
@@ -174,6 +181,7 @@ class _SideBar extends StatelessWidget {
                 'Stock',
                 'Historiques',
                 'Statistiques',
+                'Rapports de vente',
               ].indexOf(item.$2),
             ),
           ),
@@ -248,6 +256,7 @@ class _Content extends StatelessWidget {
           2 => _ProductCatalog(api: api),
           3 => _History(api: api),
           4 => _Stats(api: api),
+          5 => _SalesReports(api: api),
           _ => _Home(api: api, onTab: onTab, onDayClosed: onDayClosed),
         },
       ),

@@ -102,6 +102,375 @@ class _Stats extends StatefulWidget {
   State<_Stats> createState() => _StatsState();
 }
 
+class _SalesReports extends StatefulWidget {
+  const _SalesReports({required this.api});
+  final StarkApiClient api;
+  @override
+  State<_SalesReports> createState() => _SalesReportsState();
+}
+
+class _SalesReportsState extends State<_SalesReports> {
+  late DateTime from;
+  late DateTime to;
+  String format = 'pdf';
+  Future<Map<String, dynamic>>? report;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    from = DateTime(now.year, now.month, now.day);
+    to = from;
+  }
+
+  String _date(DateTime value) =>
+      '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year.toString().substring(2)}';
+
+  Future<void> _pick(bool start) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: start ? from : to,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (start) {
+        from = picked;
+        if (to.isBefore(from)) to = from;
+      } else {
+        to = picked;
+        if (to.isBefore(from)) from = to;
+      }
+      report = null;
+    });
+  }
+
+  void _run() => setState(() {
+    report = widget.api.salesReport(from: from, to: to);
+  });
+
+  void _downloadBytes(List<int> bytes, String filename, String mimeType) {
+    final blob = html.Blob([bytes], mimeType);
+    final url = html.Url.createObjectUrlFromBlob(blob);
+    html.AnchorElement(href: url)
+      ..setAttribute('download', filename)
+      ..click();
+    html.Url.revokeObjectUrl(url);
+  }
+
+  void _downloadCsv(Map<String, dynamic> data) {
+    final rows = <List<String>>[
+      ['Rapport de ventes', '${_date(from)} - ${_date(to)}'],
+      ['CA brut', '${data['grossRevenue']}'],
+      ['CA net', '${data['netRevenue']}'],
+      ['Panier moyen', '${data['averageOrder']}'],
+      ['Marge brute estimée', '${data['grossMargin']}'],
+      [],
+      [
+        'Catégorie / produit',
+        'CA net',
+        'Coût d’achat',
+        'Marge brute',
+        'Quantité',
+      ],
+      for (final row
+          in (data['categories'] as List).cast<Map<String, dynamic>>())
+        [
+          '${row['category']}',
+          '${row['netRevenue']}',
+          '${row['purchaseCost']}',
+          '${row['grossMargin']}',
+          '${row['quantity']}',
+        ],
+    ];
+    final csv = const ListToCsvConverter(fieldDelimiter: ';').convert(rows);
+    _downloadBytes(
+      csv.codeUnits,
+      'rapport-ventes-${from.toIso8601String().substring(0, 10)}.csv',
+      'text/csv;charset=utf-8',
+    );
+  }
+
+  Future<void> _downloadPdf(Map<String, dynamic> data) async {
+    FrontendLog.info('Génération du rapport de ventes PDF');
+    final categories = (data['categories'] as List)
+        .cast<Map<String, dynamic>>();
+    final document = pw.Document();
+    document.addPage(
+      pw.MultiPage(
+        build: (_) => [
+          pw.Header(level: 0, text: 'Rapport de ventes'),
+          pw.Text('Période : ${_date(from)} - ${_date(to)}'),
+          pw.SizedBox(height: 16),
+          pw.Table.fromTextArray(
+            headers: const ['Indicateur', 'Valeur'],
+            data: [
+              ['CA brut', '${data['grossRevenue']} F'],
+              ['CA net', '${data['netRevenue']} F'],
+              ['Panier moyen', '${data['averageOrder']} F'],
+              ['Marge brute estimée', '${data['grossMargin']} F'],
+              ['Commandes', '${data['orderCount']}'],
+            ],
+          ),
+          pw.SizedBox(height: 18),
+          pw.Text('Répartition par catégorie'),
+          pw.SizedBox(height: 8),
+          pw.Table.fromTextArray(
+            headers: const [
+              'Catégorie',
+              'CA',
+              'Coût achat',
+              'Marge',
+              'Quantité',
+            ],
+            data: [
+              for (final row in categories)
+                [
+                  '${row['category']}',
+                  '${row['netRevenue']} F',
+                  '${row['purchaseCost']} F',
+                  '${row['grossMargin']} F',
+                  '${row['quantity']}',
+                ],
+            ],
+          ),
+          pw.SizedBox(height: 18),
+          pw.Text(
+            'Paiements : caisse ${(data['payments'] as Map)['cash'] ?? 0} F · Mobile Money ${(data['payments'] as Map)['mobile_money'] ?? 0} F',
+          ),
+        ],
+      ),
+    );
+    _downloadBytes(
+      await document.save(),
+      'rapport-ventes-${from.toIso8601String().substring(0, 10)}.pdf',
+      'application/pdf',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = report;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Rapports de vente',
+              style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900),
+            ),
+            if (current != null)
+              DropdownButton<String>(
+                value: format,
+                items: const [
+                  DropdownMenuItem(value: 'pdf', child: Text('PDF')),
+                  DropdownMenuItem(value: 'csv', child: Text('CSV')),
+                ],
+                onChanged: (value) => setState(() => format = value ?? 'pdf'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Générez un rapport détaillé sur une période sélectionnée.',
+          style: TextStyle(color: muted),
+        ),
+        const SizedBox(height: 18),
+        _Surface(
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _pick(true),
+                icon: const Icon(Icons.calendar_month),
+                label: Text('Du ${_date(from)}'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _pick(false),
+                icon: const Icon(Icons.calendar_month),
+                label: Text('Au ${_date(to)}'),
+              ),
+              FilledButton.icon(
+                onPressed: _run,
+                icon: const Icon(Icons.assessment_outlined),
+                label: const Text('Générer le rapport'),
+              ),
+              if (current != null)
+                OutlinedButton.icon(
+                  onPressed: () => current.then(
+                    (data) => format == 'csv'
+                        ? _downloadCsv(data)
+                        : _downloadPdf(data),
+                  ),
+                  icon: Icon(
+                    format == 'csv' ? Icons.download : Icons.picture_as_pdf,
+                  ),
+                  label: Text(
+                    format == 'csv' ? 'Télécharger CSV' : 'Télécharger PDF',
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (current == null)
+          const _Empty(
+            message: 'Sélectionnez une période puis générez le rapport.',
+          ),
+        if (current != null)
+          FutureBuilder<Map<String, dynamic>>(
+            future: current,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting)
+                return const _Loading();
+              if (snapshot.hasError)
+                return _Error(message: snapshot.error.toString());
+              return _ReportView(data: snapshot.data!);
+            },
+          ),
+      ],
+    );
+  }
+}
+
+class _ReportView extends StatelessWidget {
+  const _ReportView({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = (data['categories'] as List)
+        .cast<Map<String, dynamic>>();
+    final max = categories.fold<int>(
+      0,
+      (value, row) => math.max(value, row['netRevenue'] as int),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LayoutBuilder(
+          builder: (_, c) => GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: c.maxWidth >= 800 ? 4 : 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 2.2,
+            children: [
+              _Metric(
+                icon: Icons.point_of_sale,
+                value: '${data['grossRevenue']} F',
+                label: 'CA brut',
+              ),
+              _Metric(
+                icon: Icons.receipt_long,
+                value: '${data['netRevenue']} F',
+                label: 'CA net',
+              ),
+              _Metric(
+                icon: Icons.shopping_basket_outlined,
+                value: '${data['averageOrder']} F',
+                label: 'Panier moyen',
+              ),
+              _Metric(
+                icon: Icons.trending_up,
+                value: '${data['grossMargin']} F',
+                label: 'Marge brute estimée',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        _Surface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Répartition par mode de paiement',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 12),
+              Text('Caisse : ${(data['payments'] as Map)['cash'] ?? 0} F'),
+              Text(
+                'Mobile Money : ${(data['payments'] as Map)['mobile_money'] ?? 0} F',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        _Surface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'CA net par catégorie',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 14),
+              if (categories.isEmpty)
+                const Text(
+                  'Aucune vente sur cette période.',
+                  style: TextStyle(color: muted),
+                ),
+              for (final row in categories)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    children: [
+                      SizedBox(width: 100, child: Text('${row['category']}')),
+                      Expanded(
+                        child: LinearProgressIndicator(
+                          value: max == 0
+                              ? 0
+                              : (row['netRevenue'] as int) / max,
+                          minHeight: 12,
+                          color: orange,
+                          backgroundColor: const Color(0xFFFFE5D6),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text('${row['netRevenue']} F'),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        _Surface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Détail catégorie / produit',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 10),
+              for (final row in categories)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('${row['category']}'),
+                  subtitle: Text(
+                    '${row['quantity']} unité(s) · coût ${row['purchaseCost']} F',
+                  ),
+                  trailing: Text(
+                    '${row['netRevenue']} F',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _StatsState extends State<_Stats> {
   String period = 'week';
   late Future<Map<String, dynamic>> future;
