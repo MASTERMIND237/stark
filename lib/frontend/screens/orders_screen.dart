@@ -14,6 +14,14 @@ class _OrdersState extends State<_Orders> {
   final quantities = <String, int>{};
   bool _dropBusy = false;
   late Future<List<dynamic>> _screenFuture;
+  Timer? _undoTimer;
+  int _undoGeneration = 0;
+
+  @override
+  void dispose() {
+    _undoTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -95,7 +103,9 @@ class _OrdersState extends State<_Orders> {
       if (mounted) {
         final refreshed = _loadData();
         if (!mounted) return;
-        setState(() => _screenFuture = refreshed);
+        setState(() {
+          _screenFuture = refreshed;
+        });
         _showUndoOrder(order['id'] as String, 'Produit ajouté à la commande.');
       }
     } catch (error, stack) {
@@ -111,21 +121,31 @@ class _OrdersState extends State<_Orders> {
   }
 
   void _showUndoOrder(String orderId, String message) {
+    _undoTimer?.cancel();
+    final generation = ++_undoGeneration;
     FrontendLog.info('Opération annulable pendant 6 secondes', orderId);
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        duration: const Duration(seconds: 6),
+        duration: const Duration(seconds: 15),
         action: SnackBarAction(
           label: 'ANNULER',
           onPressed: () => _undoOrder(orderId),
         ),
       ),
     );
+    _undoTimer = Timer(const Duration(seconds: 15), () {
+      if (generation == _undoGeneration && mounted) {
+        FrontendLog.info('Fenêtre d’annulation expirée', orderId);
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      }
+    });
   }
 
   Future<void> _undoOrder(String orderId) async {
+    _undoTimer?.cancel();
+    _undoGeneration++;
     FrontendLog.info('Annulation utilisateur de la commande', orderId);
     try {
       await widget.api.undoOrder(orderId);

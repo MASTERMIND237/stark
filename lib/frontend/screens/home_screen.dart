@@ -15,6 +15,15 @@ class _Home extends StatefulWidget {
 
 class _HomeState extends State<_Home> {
   bool closing = false;
+  Timer? _undoTimer;
+  int _undoGeneration = 0;
+
+  @override
+  void dispose() {
+    _undoTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>>(
     future: widget.api.dashboard(),
@@ -115,10 +124,18 @@ class _HomeState extends State<_Home> {
             content: const Text(
               'Journée clôturée. Les commandes sont archivées.',
             ),
-            duration: const Duration(seconds: 8),
+            duration: const Duration(seconds: 15),
             action: SnackBarAction(label: 'ANNULER', onPressed: _undoCloseDay),
           ),
         );
+        _undoTimer?.cancel();
+        final generation = ++_undoGeneration;
+        _undoTimer = Timer(const Duration(seconds: 15), () {
+          if (generation == _undoGeneration && mounted) {
+            FrontendLog.info('Fenêtre d’annulation de clôture expirée');
+            ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          }
+        });
       }
     } catch (error, stack) {
       FrontendLog.error('Clôture de journée impossible', error, stack);
@@ -132,6 +149,8 @@ class _HomeState extends State<_Home> {
   }
 
   Future<void> _undoCloseDay() async {
+    _undoTimer?.cancel();
+    _undoGeneration++;
     FrontendLog.info('Annulation de la clôture de journée');
     try {
       await widget.api.undoCloseBusinessDay();

@@ -125,7 +125,7 @@ class _ProductCatalogState extends State<_ProductCatalog> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final catalog = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
@@ -248,7 +248,195 @@ class _ProductCatalogState extends State<_ProductCatalog> {
         ),
       ],
     );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final sidebar = SizedBox(
+          width: 280,
+          child: _StockSummarySidebar(api: widget.api),
+        );
+        if (constraints.maxWidth < 900) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [catalog, const SizedBox(height: 18), sidebar],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: catalog),
+            const SizedBox(width: 18),
+            sidebar,
+          ],
+        );
+      },
+    );
   }
+}
+
+class _StockSummarySidebar extends StatelessWidget {
+  const _StockSummarySidebar({required this.api});
+  final StarkApiClient api;
+
+  @override
+  Widget build(
+    BuildContext context,
+  ) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: api.products(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting)
+        return const _Loading();
+      if (snapshot.hasError) return _Error(message: snapshot.error.toString());
+      final products = snapshot.data!;
+      final low = products
+          .where(
+            (p) =>
+                (p['stockQuantity'] as int) <= (p['lowStockThreshold'] as int),
+          )
+          .toList();
+      final value = products.fold<int>(
+        0,
+        (sum, p) => sum + (p['stockQuantity'] as int) * (p['salePrice'] as int),
+      );
+      return Column(
+        children: [
+          _StockSummaryCard(
+            icon: Icons.inventory_2_outlined,
+            value: '${products.length}',
+            label: 'Produits suivis',
+            onTap: () => _showProducts(context, 'Tous les produits', products),
+          ),
+          const SizedBox(height: 10),
+          _StockSummaryCard(
+            icon: Icons.payments_outlined,
+            value: '$value F',
+            label: 'Valeur actuelle du stock',
+            onTap: () => _showProducts(
+              context,
+              'Valeur du stock',
+              products,
+              showValue: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _StockSummaryCard(
+            icon: Icons.shopping_cart_outlined,
+            value: '${low.length}',
+            label: 'Produits à commander',
+            warning: low.isNotEmpty,
+            onTap: () => _showProducts(
+              context,
+              'Produits à commander',
+              low,
+              showValue: true,
+            ),
+          ),
+        ],
+      );
+    },
+  );
+
+  void _showProducts(
+    BuildContext context,
+    String title,
+    List<Map<String, dynamic>> products, {
+    bool showValue = false,
+  }) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 460,
+          height: 420,
+          child: products.isEmpty
+              ? const Text('Aucun produit.')
+              : ListView.separated(
+                  itemCount: products.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, index) {
+                    final p = products[index];
+                    final quantity = p['stockQuantity'] as int;
+                    final itemValue = quantity * (p['salePrice'] as int);
+                    return ListTile(
+                      title: Text(
+                        '${p['name']}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '${p['category']} · $quantity ${p['stockUnit']}',
+                      ),
+                      trailing: Text(
+                        showValue ? '$itemValue F' : '${p['salePrice']} F',
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StockSummaryCard extends StatelessWidget {
+  const _StockSummaryCard({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.onTap,
+    this.warning = false,
+  });
+  final IconData icon;
+  final String value;
+  final String label;
+  final VoidCallback onTap;
+  final bool warning;
+  @override
+  Widget build(BuildContext context) => Card(
+    color: Colors.white,
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(cardRadius),
+      side: cardBorder,
+    ),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(cardRadius),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Icon(icon, color: warning ? orange : orange),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  Text(
+                    label,
+                    style: const TextStyle(color: muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: muted, size: 18),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _CatalogProductRow extends StatelessWidget {
