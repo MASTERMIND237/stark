@@ -31,6 +31,7 @@ class _BarWebShellState extends State<BarWebShell> {
     'Commandes',
     'Stock',
     'Historiques',
+    'Sauvegarde',
     'Statistiques',
     'Rapports de vente',
   ];
@@ -108,6 +109,10 @@ class _BarWebShellState extends State<BarWebShell> {
                   label: 'Historique',
                 ),
                 NavigationDestination(
+                  icon: Icon(Icons.backup_outlined),
+                  label: 'Sauvegarde',
+                ),
+                NavigationDestination(
                   icon: Icon(Icons.bar_chart_outlined),
                   label: 'Stats',
                 ),
@@ -153,40 +158,72 @@ class _SideBar extends StatelessWidget {
             ),
           ),
         ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(12, 0, 0, 8),
+          child: Text(
+            'GESTION',
+            style: TextStyle(
+              color: muted,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
         for (final item in const [
-          (Icons.home_outlined, 'Accueil'),
-          (Icons.receipt_long_outlined, 'Commandes'),
-          (Icons.inventory_2_outlined, 'Stock'),
-          (Icons.history, 'Historiques'),
-          (Icons.bar_chart_outlined, 'Statistiques'),
-          (Icons.description_outlined, 'Rapports de vente'),
+          (Icons.home_outlined, 'Accueil', 0),
+          (Icons.receipt_long_outlined, 'Commandes', 1),
+          (Icons.inventory_2_outlined, 'Stock', 2),
         ])
           _Nav(
             icon: item.$1,
             label: item.$2,
-            active:
-                tab ==
-                [
-                  'Accueil',
-                  'Commandes',
-                  'Stock',
-                  'Historiques',
-                  'Statistiques',
-                  'Rapports de vente',
-                ].indexOf(item.$2),
-            onTap: () => onTab(
-              [
-                'Accueil',
-                'Commandes',
-                'Stock',
-                'Historiques',
-                'Statistiques',
-                'Rapports de vente',
-              ].indexOf(item.$2),
+            active: tab == item.$3,
+            onTap: () => onTab(item.$3),
+          ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(12, 18, 0, 8),
+          child: Text(
+            'SUIVI',
+            style: TextStyle(
+              color: muted,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
             ),
+          ),
+        ),
+        for (final item in const [
+          (Icons.history, 'Historiques', 3),
+          (Icons.bar_chart_outlined, 'Statistiques', 5),
+          (Icons.description_outlined, 'Rapports de vente', 6),
+        ])
+          _Nav(
+            icon: item.$1,
+            label: item.$2,
+            active: tab == item.$3,
+            onTap: () => onTab(item.$3),
           ),
         const Spacer(),
         const Divider(),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(12, 8, 0, 8),
+          child: Text(
+            'ADMINISTRATION',
+            style: TextStyle(
+              color: muted,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1,
+            ),
+          ),
+        ),
+        _Nav(
+          icon: Icons.backup_outlined,
+          label: 'Sauvegarde',
+          active: tab == 4,
+          onTap: () => onTab(4),
+        ),
         _Nav(icon: Icons.settings_outlined, label: 'Paramètres', onTap: () {}),
       ],
     ),
@@ -255,8 +292,9 @@ class _Content extends StatelessWidget {
           1 => _Orders(api: api, onTab: onTab),
           2 => _ProductCatalog(api: api),
           3 => _History(api: api),
-          4 => _Stats(api: api),
-          5 => _SalesReports(api: api),
+          4 => _BackupRestore(api: api),
+          5 => _Stats(api: api),
+          6 => _SalesReports(api: api),
           _ => _Home(api: api, onTab: onTab, onDayClosed: onDayClosed),
         },
       ),

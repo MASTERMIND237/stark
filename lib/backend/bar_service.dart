@@ -12,6 +12,105 @@ class BarService {
 
   Database get _db => database.raw;
 
+  static const _backupTables = [
+    'app_settings',
+    'groups',
+    'products',
+    'orders',
+    'order_items',
+    'inventory_movements',
+  ];
+
+  Map<String, Object?> createBackup() => {
+    'format': 'stark-backup',
+    'version': 1,
+    'createdAt': DateTime.now().toUtc().toIso8601String(),
+    'tables': {
+      for (final table in _backupTables)
+        table: _db
+            .select('SELECT * FROM $table')
+            .map((row) => Map<String, Object?>.from(row))
+            .toList(),
+    },
+  };
+
+  Map<String, Object?> restoreBackup(Map<String, dynamic> backup) {
+    if (backup['format'] != 'stark-backup' || backup['version'] != 1) {
+      throw const BackendException(
+        'Ce fichier n’est pas une sauvegarde Stark reconnue.',
+      );
+    }
+    final rawTables = backup['tables'];
+    if (rawTables is! Map) {
+      throw const BackendException('La sauvegarde ne contient pas les tables.');
+    }
+    final tables = <String, List<Map<String, dynamic>>>{};
+    for (final table in _backupTables) {
+      final rows = rawTables[table];
+      if (rows is! List || rows.any((row) => row is! Map)) {
+        throw BackendException('Données invalides pour la table $table.');
+      }
+      tables[table] = rows
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
+    }
+
+    const restoreOrder = [
+      'app_settings',
+      'groups',
+      'products',
+      'orders',
+      'order_items',
+      'inventory_movements',
+    ];
+    const deleteOrder = [
+      'inventory_movements',
+      'order_items',
+      'orders',
+      'groups',
+      'products',
+      'app_settings',
+    ];
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      for (final table in deleteOrder) {
+        _db.execute('DELETE FROM $table');
+      }
+      for (final table in restoreOrder) {
+        final validColumns = _db
+            .select('PRAGMA table_info($table)')
+            .map((column) => column['name'] as String)
+            .toSet();
+        for (final row in tables[table]!) {
+          if (row.keys.any((key) => !validColumns.contains(key))) {
+            throw BackendException(
+              'La sauvegarde contient une colonne inconnue dans $table.',
+            );
+          }
+          if (row.isEmpty) continue;
+          final columns = row.keys.toList();
+          final quotedColumns = columns.map((column) => '"$column"').join(',');
+          final placeholders = List.filled(columns.length, '?').join(',');
+          _db.execute(
+            'INSERT INTO $table ($quotedColumns) VALUES ($placeholders)',
+            [for (final column in columns) row[column]],
+          );
+        }
+      }
+      _db.execute('COMMIT');
+    } catch (error) {
+      _db.execute('ROLLBACK');
+      if (error is BackendException) rethrow;
+      throw BackendException('Restauration impossible : $error');
+    }
+    return {
+      'restored': true,
+      'counts': {
+        for (final table in _backupTables) table: tables[table]!.length,
+      },
+    };
+  }
+
   List<Product> listProducts({bool availableOnly = false}) {
     final rows = _db.select(
       'SELECT * FROM products ${availableOnly ? 'WHERE is_available = 1' : ''} ORDER BY category, name',

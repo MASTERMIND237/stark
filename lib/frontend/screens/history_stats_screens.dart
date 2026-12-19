@@ -95,6 +95,204 @@ class _History extends StatelessWidget {
   );
 }
 
+class _BackupRestore extends StatefulWidget {
+  const _BackupRestore({required this.api});
+  final StarkApiClient api;
+
+  @override
+  State<_BackupRestore> createState() => _BackupRestoreState();
+}
+
+class _BackupRestoreState extends State<_BackupRestore> {
+  bool creating = false;
+  bool restoring = false;
+
+  String _fileStamp() {
+    final now = DateTime.now();
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}';
+  }
+
+  Future<void> _createBackup() async {
+    setState(() => creating = true);
+    try {
+      FrontendLog.info('Création sauvegarde complète');
+      final data = await widget.api.createBackup();
+      final encoded = const JsonEncoder.withIndent('  ').convert(data);
+      final blob = html.Blob([encoded], 'application/json;charset=utf-8');
+      final url = html.Url.createObjectUrlFromBlob(blob);
+      html.AnchorElement(href: url)
+        ..setAttribute('download', 'stark-sauvegarde-${_fileStamp()}.json')
+        ..click();
+      html.Url.revokeObjectUrl(url);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Sauvegarde téléchargée.')),
+        );
+      }
+    } catch (error, stack) {
+      FrontendLog.error('Création sauvegarde impossible', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Sauvegarde impossible : $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => creating = false);
+    }
+  }
+
+  Future<void> _selectBackup() async {
+    final input = html.FileUploadInputElement()
+      ..accept = '.json,application/json';
+    input.click();
+    await input.onChange.first;
+    final files = input.files;
+    if (files == null || files.isEmpty || !mounted) return;
+    final file = files.first;
+    final reader = html.FileReader()..readAsText(file);
+    await reader.onLoad.first;
+    final content = reader.result;
+    if (content is! String) {
+      throw const FormatException('Le fichier sélectionné est illisible.');
+    }
+    final decoded = jsonDecode(content);
+    if (decoded is! Map<String, dynamic> ||
+        decoded['format'] != 'stark-backup') {
+      throw const FormatException(
+        'Ce fichier ne semble pas être une sauvegarde Stark.',
+      );
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Restaurer cette sauvegarde ?'),
+        content: Text(
+          'Le contenu actuel de la base sera remplacé par les données du fichier « ${file.name} ». Cette action ne peut pas être annulée.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Garder les données actuelles'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Restaurer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => restoring = true);
+    try {
+      FrontendLog.info('Restauration sauvegarde sélectionnée', file.name);
+      final result = await widget.api.restoreBackup(decoded);
+      final counts = (result['counts'] as Map).entries
+          .map((entry) => '${entry.value} ${entry.key}')
+          .join(' · ');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Restauration terminée. $counts')),
+        );
+      }
+    } catch (error, stack) {
+      FrontendLog.error('Restauration sauvegarde impossible', error, stack);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Restauration impossible : $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => restoring = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Text(
+        'Sauvegarde & restauration',
+        style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900),
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'Protégez les produits, les stocks, les commandes et les historiques.',
+        style: TextStyle(color: muted),
+      ),
+      const SizedBox(height: 20),
+      _Surface(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.cloud_download_outlined, color: orange, size: 30),
+            const SizedBox(height: 10),
+            const Text(
+              'Créer une sauvegarde',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Télécharge un fichier JSON contenant toutes les données enregistrées dans Stark. Conserve ce fichier dans un endroit sûr.',
+              style: TextStyle(color: muted),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: creating || restoring ? null : _createBackup,
+              icon: const Icon(Icons.download),
+              label: Text(creating ? 'Création…' : 'Télécharger la sauvegarde'),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+      _Surface(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.settings_backup_restore, color: orange, size: 30),
+            const SizedBox(height: 10),
+            const Text(
+              'Restaurer une sauvegarde',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Sélectionne un fichier JSON Stark déjà téléchargé. Une confirmation sera demandée avant le remplacement des données actuelles.',
+              style: TextStyle(color: muted),
+            ),
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: creating || restoring
+                  ? null
+                  : () async {
+                      try {
+                        await _selectBackup();
+                      } catch (error, stack) {
+                        FrontendLog.error(
+                          'Lecture fichier sauvegarde impossible',
+                          error,
+                          stack,
+                        );
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Fichier invalide : $error'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+              icon: const Icon(Icons.upload_file),
+              label: Text(restoring ? 'Restauration…' : 'Choisir un fichier'),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 class _Stats extends StatefulWidget {
   const _Stats({required this.api});
   final StarkApiClient api;

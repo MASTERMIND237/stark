@@ -19,6 +19,17 @@ class BarApi {
       (Request request) =>
           _json({'status': 'ok', 'service': 'stark-bar-backend'}),
     );
+    router.get('/backup', (Request request) => _json(service.createBackup()));
+    router.post('/restore', (Request request) async {
+      final body = await _body(request);
+      final backup = body['backup'];
+      if (backup is! Map<String, dynamic>) {
+        throw const BackendException(
+          'Le contenu de la sauvegarde est invalide.',
+        );
+      }
+      return _json(service.restoreBackup(backup));
+    });
     router.get('/products', (Request request) {
       final availableOnly =
           request.url.queryParameters['availableOnly'] == 'true';

@@ -23,6 +23,11 @@ class StarkApiClient {
 
   Future<Map<String, dynamic>> health() => _get('/health');
 
+  Future<Map<String, dynamic>> createBackup() => _get('/backup');
+
+  Future<Map<String, dynamic>> restoreBackup(Map<String, dynamic> backup) =>
+      _post('/restore', {'backup': backup});
+
   Future<List<Map<String, dynamic>>> products({
     bool availableOnly = false,
   }) async {
