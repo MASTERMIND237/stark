@@ -11,6 +11,103 @@ class StarkApp extends StatelessWidget {
       scaffoldBackgroundColor: canvas,
       useMaterial3: true,
       fontFamily: 'Arial',
+      cardTheme: const CardThemeData(color: Colors.white, elevation: 0),
+      dialogTheme: DialogThemeData(
+        backgroundColor: Colors.white,
+        elevation: 14,
+        shadowColor: const Color(0x26000000),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: const BorderSide(color: Color(0xFFD5D5D5), width: 1.5),
+        ),
+        titleTextStyle: const TextStyle(
+          color: ink,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: surfaceSecondary,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: Color(0xFFD5D5D5)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: Color(0xFFD5D5D5)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: orange, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.hovered) ? orangeHover : orange,
+          ),
+          foregroundColor: const WidgetStatePropertyAll(Colors.white),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.hovered) ? Colors.black : ink,
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.hovered)
+                ? const Color(0xFFE5E5E5)
+                : Colors.white,
+          ),
+          side: WidgetStateProperty.resolveWith(
+            (states) => BorderSide(
+              color: states.contains(WidgetState.hovered)
+                  ? Colors.black
+                  : border,
+            ),
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.hovered) ? orangeHover : muted,
+          ),
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.hovered)
+                ? const Color(0xFFFFF2EA)
+                : Colors.transparent,
+          ),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: informationTint,
+        contentTextStyle: const TextStyle(color: information),
+        actionTextColor: information,
+        elevation: 12,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: const BorderSide(color: Color(0xFFC9D8F5)),
+        ),
+      ),
     ),
     home: const BarWebShell(),
   );
@@ -141,7 +238,7 @@ class _SideBar extends StatelessWidget {
   final ValueChanged<int> onTab;
   @override
   Widget build(BuildContext context) => Container(
-    width: 190,
+    width: 238,
     color: Colors.white,
     padding: const EdgeInsets.fromLTRB(14, 24, 14, 14),
     child: Column(
@@ -158,76 +255,117 @@ class _SideBar extends StatelessWidget {
             ),
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(12, 0, 0, 8),
-          child: Text(
-            'GESTION',
-            style: TextStyle(
-              color: muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1,
-            ),
-          ),
+        _SidebarSection(
+          title: 'Gestion',
+          items: const [
+            (Icons.home_outlined, 'Accueil', 0),
+            (Icons.receipt_long_outlined, 'Commandes', 1),
+            (Icons.inventory_2_outlined, 'Stock', 2),
+          ],
+          selected: tab,
+          onTab: onTab,
         ),
-        for (final item in const [
-          (Icons.home_outlined, 'Accueil', 0),
-          (Icons.receipt_long_outlined, 'Commandes', 1),
-          (Icons.inventory_2_outlined, 'Stock', 2),
-        ])
-          _Nav(
-            icon: item.$1,
-            label: item.$2,
-            active: tab == item.$3,
-            onTap: () => onTab(item.$3),
-          ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(12, 18, 0, 8),
-          child: Text(
-            'SUIVI',
-            style: TextStyle(
-              color: muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1,
-            ),
-          ),
+        const SizedBox(height: 8),
+        _SidebarSection(
+          title: 'Suivi',
+          items: const [
+            (Icons.history, 'Historiques', 3),
+            (Icons.bar_chart_outlined, 'Statistiques', 5),
+            (Icons.description_outlined, 'Rapports de vente', 6),
+          ],
+          selected: tab,
+          onTab: onTab,
         ),
-        for (final item in const [
-          (Icons.history, 'Historiques', 3),
-          (Icons.bar_chart_outlined, 'Statistiques', 5),
-          (Icons.description_outlined, 'Rapports de vente', 6),
-        ])
-          _Nav(
-            icon: item.$1,
-            label: item.$2,
-            active: tab == item.$3,
-            onTap: () => onTab(item.$3),
-          ),
         const Spacer(),
         const Divider(),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(12, 8, 0, 8),
-          child: Text(
-            'ADMINISTRATION',
-            style: TextStyle(
-              color: muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1,
-            ),
+        _SidebarSection(
+          title: 'Administration',
+          items: const [(Icons.backup_outlined, 'Sauvegarde', 4)],
+          selected: tab,
+          onTab: onTab,
+          extra: _Nav(
+            icon: Icons.settings_outlined,
+            label: 'Paramètres',
+            onTap: () {},
           ),
         ),
-        _Nav(
-          icon: Icons.backup_outlined,
-          label: 'Sauvegarde',
-          active: tab == 4,
-          onTap: () => onTab(4),
-        ),
-        _Nav(icon: Icons.settings_outlined, label: 'Paramètres', onTap: () {}),
       ],
     ),
   );
+}
+
+class _SidebarSection extends StatelessWidget {
+  const _SidebarSection({
+    required this.title,
+    required this.items,
+    required this.selected,
+    required this.onTab,
+    this.extra,
+  });
+  final String title;
+  final List<(IconData, String, int)> items;
+  final int selected;
+  final ValueChanged<int> onTab;
+  final Widget? extra;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Positioned.fill(
+        child: CustomPaint(painter: _SidebarBracketPainter(color: border)),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 0, 5),
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: muted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            for (final item in items)
+              _Nav(
+                icon: item.$1,
+                label: item.$2,
+                active: selected == item.$3,
+                onTap: () => onTab(item.$3),
+              ),
+            if (extra != null) extra!,
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _SidebarBracketPainter extends CustomPainter {
+  const _SidebarBracketPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final path = Path()
+      ..moveTo(1, 40)
+      ..lineTo(1, size.height - 10)
+      ..quadraticBezierTo(1, size.height - 2, 9, size.height - 2);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_SidebarBracketPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _Nav extends StatelessWidget {
@@ -246,12 +384,13 @@ class _Nav extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 6),
     child: Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(10),
       child: ListTile(
         onTap: onTap,
         dense: true,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-        tileColor: active ? const Color(0xFFFFEFE8) : null,
+        hoverColor: active ? const Color(0xFFFFE5D4) : surfaceSecondary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        tileColor: active ? const Color(0xFFFFE5D4) : null,
         leading: Icon(icon, size: 20, color: active ? orange : ink),
         title: Text(
           label,

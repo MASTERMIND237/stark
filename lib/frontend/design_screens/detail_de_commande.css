@@ -1,0 +1,383 @@
+/* Detail de commande */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 31px 51px;
+gap: 10px;
+
+position: relative;
+width: 890px;
+height: 718px;
+
+background: #FFFFFF;
+
+
+/* Frame 1 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 10px;
+gap: 10px;
+isolation: isolate;
+
+width: 765px;
+height: 656px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Rectangle 1 */
+
+box-sizing: border-box;
+
+width: 745px;
+height: 636px;
+
+background: #FFFFFF;
+border: 2px solid #D5D5D5;
+box-shadow: 4px 14px 20px 5px rgba(0, 0, 0, 0.1);
+border-radius: 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+z-index: 0;
+
+
+/* Commande #... - Active */
+
+position: absolute;
+width: 389px;
+height: 46px;
+left: 59px;
+top: 43px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+z-index: 1;
+
+
+/* Total : */
+
+position: absolute;
+width: 120px;
+height: 38px;
+left: 59px;
+top: 432px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+z-index: 2;
+
+
+/* 5000F cfa */
+
+position: absolute;
+width: 141px;
+height: 38px;
+left: 567px;
+top: 432px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+z-index: 3;
+
+
+/* Bouton */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 161px;
+height: 57px;
+left: 568px;
+top: 570px;
+
+background: #FF6600;
+border: 2px solid #D5D5D5;
+border-radius: 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 0;
+z-index: 4;
+
+
+/* boissons */
+
+position: absolute;
+width: 611px;
+height: 69px;
+left: -43px;
+top: 259px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 0;
+z-index: 5;
+
+
+/* 1300 F - validee */
+
+position: absolute;
+width: 400px;
+height: 40px;
+left: -43px;
+top: 259px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #000000;
+
+
+
+/* 2 x castle beer */
+
+position: absolute;
+width: 450px;
+height: 38px;
+left: 118px;
+top: 290px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 25px;
+line-height: 30px;
+
+color: #000000;
+
+
+
+/* boissons */
+
+position: absolute;
+width: 610px;
+height: 120px;
+left: -43px;
+top: 123px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+flex-grow: 0;
+z-index: 6;
+
+
+/* 3500 F - validee */
+
+position: absolute;
+width: 400px;
+height: 40px;
+left: -43px;
+top: 123px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #000000;
+
+
+
+/* 2 x castle beer 1 x beaufort 4 x castle milk */
+
+position: absolute;
+width: 449px;
+height: 89px;
+left: 118px;
+top: 154px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 25px;
+line-height: 30px;
+
+color: #000000;
+
+
+
+/* Cloturer */
+
+position: absolute;
+width: 168px;
+height: 39px;
+left: 565px;
+top: 579px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 7;
+flex-grow: 0;
+z-index: 7;
+
+
+/* Bouton */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 161px;
+height: 57px;
+left: 311px;
+top: 574px;
+
+background: #FFF2F2;
+border: 2px solid #F5E6E6;
+border-radius: 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 8;
+flex-grow: 0;
+z-index: 8;
+
+
+/* Fermer */
+
+position: absolute;
+width: 113px;
+height: 35px;
+left: 335px;
+top: 585px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #F87171;
+
+
+/* Inside auto layout */
+flex: none;
+order: 9;
+flex-grow: 0;
+z-index: 9;
+
+
+/* Ajouter les icons de poubelles */
+
+position: absolute;
+width: 366px;
+height: 39px;
+left: 328px;
+top: 360px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 25px;
+line-height: 30px;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 10;
+flex-grow: 0;
+z-index: 10;
+
+
+/* Line 2 */
+
+position: absolute;
+width: 672px;
+height: 0px;
+left: 35px;
+top: 415px;
+
+border: 3px solid #D5D5D5;
+
+/* Inside auto layout */
+flex: none;
+order: 11;
+flex-grow: 0;
+z-index: 11;
+
+
+/* Line 1 */
+
+position: absolute;
+width: 672px;
+height: 0px;
+left: 35px;
+top: 100px;
+
+border: 3px solid #D5D5D5;
+
+/* Inside auto layout */
+flex: none;
+order: 12;
+flex-grow: 0;
+z-index: 12;
+

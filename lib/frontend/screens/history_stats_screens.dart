@@ -126,15 +126,19 @@ class _BackupRestoreState extends State<_BackupRestore> {
         ..click();
       html.Url.revokeObjectUrl(url);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sauvegarde téléchargée.')),
+        _showNotice(
+          context,
+          'Sauvegarde téléchargée.',
+          kind: _NoticeKind.success,
         );
       }
     } catch (error, stack) {
       FrontendLog.error('Création sauvegarde impossible', error, stack);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sauvegarde impossible : $error')),
+        _showNotice(
+          context,
+          'Sauvegarde impossible : $error',
+          kind: _NoticeKind.error,
         );
       }
     } finally {
@@ -191,15 +195,19 @@ class _BackupRestoreState extends State<_BackupRestore> {
           .map((entry) => '${entry.value} ${entry.key}')
           .join(' · ');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Restauration terminée. $counts')),
+        _showNotice(
+          context,
+          'Restauration terminée. $counts',
+          kind: _NoticeKind.success,
         );
       }
     } catch (error, stack) {
       FrontendLog.error('Restauration sauvegarde impossible', error, stack);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Restauration impossible : $error')),
+        _showNotice(
+          context,
+          'Restauration impossible : $error',
+          kind: _NoticeKind.error,
         );
       }
     } finally {
@@ -275,10 +283,10 @@ class _BackupRestoreState extends State<_BackupRestore> {
                           stack,
                         );
                         if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Fichier invalide : $error'),
-                            ),
+                          _showNotice(
+                            context,
+                            'Fichier invalide : $error',
+                            kind: _NoticeKind.error,
                           );
                         }
                       }

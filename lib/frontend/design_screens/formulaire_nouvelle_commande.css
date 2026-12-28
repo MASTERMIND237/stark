@@ -1,0 +1,206 @@
+/* formulaire nouvelle commande */
+
+position: relative;
+width: 623px;
+height: 738px;
+
+background: #FFFFFF;
+
+
+/* Rectangle 1 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 499px;
+height: 621px;
+left: 61px;
+top: 56px;
+
+background: #FFFFFF;
+border: 2px solid #D5D5D5;
+box-shadow: 4px 14px 20px 5px rgba(0, 0, 0, 0.1);
+border-radius: 10px;
+
+
+/* Nouvelle commande */
+
+position: absolute;
+width: 389px;
+height: 46px;
+left: 17px;
+top: 85px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #000000;
+
+
+
+/* Rectangle 2 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 161px;
+height: 57px;
+left: 367px;
+top: 601px;
+
+background: #FF6600;
+border: 2px solid #D5D5D5;
+border-radius: 10px;
+
+
+/* Creer */
+
+position: absolute;
+width: 123px;
+height: 30px;
+left: 388px;
+top: 616px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #FFFFFF;
+
+
+
+/* champs */
+
+position: absolute;
+width: 441px;
+height: 62px;
+left: 87px;
+top: 369px;
+
+
+
+/* Rectangle 4 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 441px;
+height: 62px;
+left: 87px;
+top: 369px;
+
+background: #F5F5F5;
+border: 2px solid #D5D5D5;
+border-radius: 10px;
+
+
+/* placeholder... */
+
+position: absolute;
+width: 279px;
+height: 49px;
+left: 109px;
+top: 382px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 25px;
+line-height: 30px;
+
+color: #737373;
+
+
+
+/* champs */
+
+position: absolute;
+width: 441px;
+height: 62px;
+left: 87px;
+top: 183px;
+
+
+
+/* Rectangle 4 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 441px;
+height: 62px;
+left: 87px;
+top: 183px;
+
+background: #F5F5F5;
+border: 2px solid #D5D5D5;
+border-radius: 10px;
+
+
+/* placeholder... */
+
+position: absolute;
+width: 279px;
+height: 49px;
+left: 109px;
+top: 196px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 25px;
+line-height: 30px;
+
+color: #737373;
+
+
+
+/* champs */
+
+position: absolute;
+width: 441px;
+height: 62px;
+left: 87px;
+top: 276px;
+
+
+
+/* Rectangle 4 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 441px;
+height: 62px;
+left: 87px;
+top: 276px;
+
+background: #F5F5F5;
+border: 2px solid #D5D5D5;
+border-radius: 10px;
+
+
+/* placeholder... */
+
+position: absolute;
+width: 279px;
+height: 49px;
+left: 109px;
+top: 289px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 25px;
+line-height: 30px;
+
+color: #737373;
+
+

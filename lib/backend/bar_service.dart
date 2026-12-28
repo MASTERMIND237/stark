@@ -113,9 +113,38 @@ class BarService {
 
   List<Product> listProducts({bool availableOnly = false}) {
     final rows = _db.select(
-      'SELECT * FROM products ${availableOnly ? 'WHERE is_available = 1' : ''} ORDER BY category, name',
+      'SELECT * FROM products WHERE is_deleted = 0 ${availableOnly ? 'AND is_available = 1' : ''} ORDER BY category, name',
     );
     return rows.map(_productFromRow).toList();
+  }
+
+  Map<String, Object?> deleteProduct(String id) {
+    final rows = _db.select(
+      'SELECT id FROM products WHERE id = ? AND is_deleted = 0',
+      [id],
+    );
+    if (rows.isEmpty) {
+      throw const BackendException('Produit introuvable.', statusCode: 404);
+    }
+    _db.execute(
+      'UPDATE products SET is_deleted = 1, updated_at = ? WHERE id = ?',
+      [DateTime.now().toUtc().toIso8601String(), id],
+    );
+    return {'id': id, 'deleted': true};
+  }
+
+  Product restoreProduct(String id) {
+    final rows = _db.select('SELECT * FROM products WHERE id = ?', [id]);
+    if (rows.isEmpty) {
+      throw const BackendException('Produit introuvable.', statusCode: 404);
+    }
+    _db.execute(
+      'UPDATE products SET is_deleted = 0, updated_at = ? WHERE id = ?',
+      [DateTime.now().toUtc().toIso8601String(), id],
+    );
+    return _productFromRow(
+      _db.select('SELECT * FROM products WHERE id = ?', [id]).single,
+    );
   }
 
   Product createProduct({
@@ -123,6 +152,7 @@ class BarService {
     required String category,
     required int salePrice,
     int purchasePrice = 0,
+    String? imageData,
     required String stockUnit,
     int lowStockThreshold = 0,
     int stockQuantity = 0,
@@ -142,18 +172,20 @@ class BarService {
         'Le prix et le seuil ne peuvent pas être négatifs.',
       );
     }
+    _validateImageData(imageData);
     final now = DateTime.now().toUtc().toIso8601String();
     final id = _uuid.v4();
     _db.execute('BEGIN IMMEDIATE');
     try {
       _db.execute(
-        'INSERT INTO products (id,name,category,sale_price,purchase_price,stock_unit,stock_quantity,low_stock_threshold,is_available,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,1,?,?)',
+        'INSERT INTO products (id,name,category,sale_price,purchase_price,image_data,stock_unit,stock_quantity,low_stock_threshold,is_available,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,1,?,?)',
         [
           id,
           name.trim(),
           _normalizeCategory(category),
           salePrice,
           purchasePrice,
+          imageData,
           stockUnit.trim(),
           stockQuantity,
           lowStockThreshold,
@@ -191,6 +223,7 @@ class BarService {
     String? category,
     int? salePrice,
     int? purchasePrice,
+    String? imageData,
     String? stockUnit,
     int? lowStockThreshold,
     bool? isAvailable,
@@ -208,6 +241,12 @@ class BarService {
     final nextPurchasePrice = purchasePrice ?? current['purchase_price'] as int;
     final nextThreshold =
         lowStockThreshold ?? current['low_stock_threshold'] as int;
+    final nextImageData = imageData == null
+        ? current['image_data'] as String?
+        : imageData.isEmpty
+        ? null
+        : imageData;
+    _validateImageData(nextImageData);
     if (nextName.trim().isEmpty ||
         nextCategory.trim().isEmpty ||
         nextUnit.trim().isEmpty)
@@ -219,12 +258,13 @@ class BarService {
         'Le prix et le seuil ne peuvent pas être négatifs.',
       );
     _db.execute(
-      'UPDATE products SET name=?, category=?, sale_price=?, purchase_price=?, stock_unit=?, low_stock_threshold=?, is_available=?, updated_at=? WHERE id=?',
+      'UPDATE products SET name=?, category=?, sale_price=?, purchase_price=?, image_data=?, stock_unit=?, low_stock_threshold=?, is_available=?, updated_at=? WHERE id=?',
       [
         nextName.trim(),
         nextCategory.trim(),
         nextPrice,
         nextPurchasePrice,
+        nextImageData,
         nextUnit.trim(),
         nextThreshold,
         (isAvailable ?? (current['is_available'] as int == 1)) ? 1 : 0,
@@ -451,7 +491,7 @@ class BarService {
         .map((order) {
           final items = _db
               .select(
-                'SELECT * FROM order_items WHERE order_id = ? ORDER BY rowid',
+                'SELECT oi.*, p.category FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ? ORDER BY oi.rowid',
                 [order['id']],
               )
               .map(
@@ -459,6 +499,7 @@ class BarService {
                   'id': item['id'],
                   'productId': item['product_id'],
                   'productName': item['product_name_snapshot'],
+                  'category': item['category'] ?? 'Autres',
                   'quantity': item['quantity'],
                   'unitPrice': item['unit_price_snapshot'],
                   'lineTotal': item['line_total'],
@@ -516,7 +557,8 @@ class BarService {
         if (rows.isEmpty)
           throw const BackendException('Produit introuvable.', statusCode: 404);
         final product = rows.single;
-        if ((product['is_available'] as int) != 1)
+        if ((product['is_available'] as int) != 1 ||
+            (product['is_deleted'] as int) != 0)
           throw const BackendException(
             'Un produit sélectionné n’est plus disponible.',
           );
@@ -1197,11 +1239,27 @@ class BarService {
     category: row['category'] as String,
     salePrice: row['sale_price'] as int,
     purchasePrice: row['purchase_price'] as int,
+    imageData: row['image_data'] as String?,
     stockUnit: row['stock_unit'] as String,
     stockQuantity: row['stock_quantity'] as int,
     lowStockThreshold: row['low_stock_threshold'] as int,
     isAvailable: (row['is_available'] as int) == 1,
   );
+
+  void _validateImageData(String? imageData) {
+    if (imageData == null || imageData.isEmpty) return;
+    if (!imageData.startsWith('data:image/')) {
+      throw const BackendException(
+        'L’image du produit doit être une image valide.',
+      );
+    }
+    if (imageData.length > 3 * 1024 * 1024) {
+      throw const BackendException(
+        'L’image du produit dépasse la limite de 2 Mo.',
+      );
+    }
+  }
+
   Group _groupFromRow(Row row) => Group(
     id: row['id'] as String,
     displayNumber:

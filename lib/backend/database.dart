@@ -44,6 +44,7 @@ class BarDatabase {
         category TEXT NOT NULL,
         sale_price INTEGER NOT NULL CHECK (sale_price >= 0),
         purchase_price INTEGER NOT NULL DEFAULT 0,
+        image_data TEXT,
         stock_unit TEXT NOT NULL,
         stock_quantity INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
         low_stock_threshold INTEGER NOT NULL DEFAULT 0 CHECK (low_stock_threshold >= 0),
@@ -59,6 +60,14 @@ class BarDatabase {
     if (!productColumns.contains('purchase_price')) {
       _db.execute(
         'ALTER TABLE products ADD COLUMN purchase_price INTEGER NOT NULL DEFAULT 0',
+      );
+    }
+    if (!productColumns.contains('image_data')) {
+      _db.execute('ALTER TABLE products ADD COLUMN image_data TEXT');
+    }
+    if (!productColumns.contains('is_deleted')) {
+      _db.execute(
+        'ALTER TABLE products ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0',
       );
     }
     _db.execute('''

@@ -49,6 +49,7 @@ class _CreateGroupDialogState extends State<_CreateGroupDialog> {
     ),
     actions: [
       TextButton(
+        style: _cancelButtonStyle,
         onPressed: saving ? null : () => Navigator.pop(context),
         child: const Text('Annuler'),
       ),
@@ -96,6 +97,12 @@ class _GroupDetailsDialogLive extends StatefulWidget {
 
 class _GroupDetailsDialogLiveState extends State<_GroupDetailsDialogLive> {
   late Future<Map<String, dynamic>> details;
+  final _amountPaidController = TextEditingController();
+  String? _amountGroupId;
+  String paymentMethod = 'cash';
+  String? paymentError;
+  bool closing = false;
+  int _currentTotal = 0;
   bool? isClosed;
   @override
   void initState() {
@@ -111,143 +118,325 @@ class _GroupDetailsDialogLiveState extends State<_GroupDetailsDialogLive> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Détail du groupe'),
-    content: FutureBuilder<Map<String, dynamic>>(
-      future: details,
-      builder: (_, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting)
-          return const SizedBox(
-            width: 460,
-            height: 140,
-            child: Center(child: CircularProgressIndicator()),
-          );
-        if (snapshot.hasError) return Text(snapshot.error.toString());
-        final group = snapshot.data!;
-        final orders = (group['orders'] as List).cast<Map>();
-        isClosed = group['status'] == 'closed';
-        return SizedBox(
-          width: 500,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Commande #${group['displayNumber']} · ${isClosed! ? 'clôturée' : 'active'}',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  'Total : ${group['totalAmount']} F',
-                  style: const TextStyle(color: muted),
-                ),
-                const Divider(),
-                if (orders.isEmpty)
-                  const Text(
-                    'Aucune commande enregistrée.',
-                    style: TextStyle(color: muted),
+  void dispose() {
+    _amountPaidController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _changeGroupStatus() async {
+    final reopening = isClosed == true;
+    final amountPaid = int.tryParse(_amountPaidController.text);
+    if (!reopening && (amountPaid == null || amountPaid < _currentTotal)) {
+      setState(() {
+        paymentError = amountPaid == null
+            ? 'Saisissez le montant reçu.'
+            : 'Montant insuffisant : il manque ${_currentTotal - amountPaid} F.';
+      });
+      return;
+    }
+    setState(() {
+      closing = true;
+      paymentError = null;
+    });
+    try {
+      if (reopening) {
+        await widget.api.reopenGroup(widget.groupId);
+      } else {
+        await widget.api.closeGroup(
+          widget.groupId,
+          paymentMethod: paymentMethod,
+        );
+      }
+      widget.onChanged?.call();
+      if (mounted) {
+        Navigator.pop(context);
+        _showNotice(
+          context,
+          reopening ? 'Commande réouverte.' : 'Commande clôturée.',
+          kind: _NoticeKind.success,
+        );
+      }
+    } catch (error, stack) {
+      FrontendLog.error('Changement état commande impossible', error, stack);
+      if (mounted) {
+        setState(() => closing = false);
+        _showNotice(
+          context,
+          'Opération impossible : $error',
+          kind: _NoticeKind.error,
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => BackdropFilter(
+    filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+    child: AlertDialog(
+      title: const Text('Détail de la commande'),
+      content: FutureBuilder<Map<String, dynamic>>(
+        future: details,
+        builder: (_, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting)
+            return const SizedBox(
+              width: 460,
+              height: 140,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          if (snapshot.hasError) return Text(snapshot.error.toString());
+          final group = snapshot.data!;
+          final orders = (group['orders'] as List).cast<Map>();
+          isClosed = group['status'] == 'closed';
+          _currentTotal = group['totalAmount'] as int? ?? 0;
+          if (_amountGroupId != widget.groupId) {
+            _amountGroupId = widget.groupId;
+            _amountPaidController.clear();
+          }
+          final amountPaid = int.tryParse(_amountPaidController.text);
+          final insufficient = amountPaid != null && amountPaid < _currentTotal;
+          final balance = amountPaid == null
+              ? null
+              : (amountPaid - _currentTotal).abs();
+          return SizedBox(
+            width: 650,
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Commande #${group['displayNumber']} · ${isClosed! ? 'clôturée' : 'active'}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                for (final order in orders)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      '${order['totalAmount']} F · ${order['status'] == 'cancelled' ? 'annulée' : 'validée'}',
+                  Text(
+                    'Total : ${group['totalAmount']} F',
+                    style: const TextStyle(color: muted),
+                  ),
+                  const Divider(),
+                  if (orders.isEmpty)
+                    const Text(
+                      'Aucune commande enregistrée.',
+                      style: TextStyle(color: muted),
                     ),
-                    subtitle: Text(
-                      (order['items'] as List)
-                          .map(
-                            (item) =>
-                                '${item['quantity']} × ${item['productName']}',
-                          )
-                          .join('\n'),
+                  for (final order in orders)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        '${order['totalAmount']} F · ${order['status'] == 'cancelled' ? 'annulée' : 'validée'}',
+                      ),
+                      subtitle: Text(
+                        (order['items'] as List)
+                            .map(
+                              (item) =>
+                                  '${item['quantity']} × ${item['productName']}',
+                            )
+                            .join('\n'),
+                      ),
+                      trailing: order['status'] == 'validated'
+                          ? IconButton(
+                              tooltip: 'Annuler la commande',
+                              icon: const Icon(
+                                Icons.cancel_outlined,
+                                color: Colors.red,
+                              ),
+                              onPressed: () async {
+                                await widget.api.cancelOrder(
+                                  order['id'] as String,
+                                );
+                                _reload();
+                              },
+                            )
+                          : null,
                     ),
-                    trailing: order['status'] == 'validated'
-                        ? IconButton(
-                            tooltip: 'Annuler la commande',
-                            icon: const Icon(
-                              Icons.cancel_outlined,
-                              color: Colors.red,
+                  if (!isClosed!) ...[
+                    const Divider(height: 24),
+                    const Text(
+                      'Encaissement',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Total à payer : $_currentTotal F',
+                      style: const TextStyle(
+                        color: ink,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _amountPaidController,
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      onChanged: (_) => setState(() => paymentError = null),
+                      onSubmitted: (_) {
+                        if (!closing &&
+                            amountPaid != null &&
+                            amountPaid >= _currentTotal) {
+                          _changeGroupStatus();
+                        }
+                      },
+                      decoration: InputDecoration(
+                        labelText: 'Montant payé par le client (F)',
+                        hintText: 'Saisir le montant reçu',
+                        labelStyle: const TextStyle(fontSize: 15),
+                        hintStyle: const TextStyle(fontSize: 14, color: muted),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 18,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.payments_outlined,
+                          size: 24,
+                        ),
+                        errorText: paymentError,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: insufficient ? dangerTint : successTint,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: insufficient
+                              ? const Color(0xFFEBC6C6)
+                              : const Color(0xFFB9D8C5),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            insufficient
+                                ? 'Montant manquant'
+                                : 'Monnaie à rendre',
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
                             ),
-                            onPressed: () async {
-                              await widget.api.cancelOrder(
-                                order['id'] as String,
-                              );
-                              _reload();
-                            },
-                          )
-                        : null,
+                          ),
+                          Text(
+                            balance == null ? '—' : '$balance F',
+                            style: TextStyle(
+                              color: insufficient ? danger : success,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        FilledButton.icon(
+                          onPressed: () =>
+                              setState(() => paymentMethod = 'cash'),
+                          icon: Icon(
+                            paymentMethod == 'cash'
+                                ? Icons.check_circle_outline
+                                : Icons.point_of_sale_outlined,
+                          ),
+                          label: const Text('Caisse'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(120, 48),
+                            textStyle: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              setState(() => paymentMethod = 'mobile_money'),
+                          icon: Icon(
+                            paymentMethod == 'mobile_money'
+                                ? Icons.check_circle_outline
+                                : Icons.phone_android_outlined,
+                          ),
+                          label: const Text('Mobile Money'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(170, 48),
+                            textStyle: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            foregroundColor: ink,
+                            side: BorderSide(
+                              color: paymentMethod == 'mobile_money'
+                                  ? ink
+                                  : border,
+                              width: paymentMethod == 'mobile_money' ? 1.5 : 1,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+      actions: [
+        if (isClosed == true)
+          TextButton(
+            onPressed: closing ? null : _changeGroupStatus,
+            child: Text(closing ? 'Réouverture…' : 'Réouvrir la commande'),
+          ),
+        if (isClosed != true)
+          FilledButton(
+            onPressed: closing ? null : _changeGroupStatus,
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFF1DEDE),
+              foregroundColor: const Color(0xFF895858),
+              side: const BorderSide(color: Color(0xFFDC2626), width: 1),
+              minimumSize: const Size(120, 44),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (closing) ...[
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
                   ),
+                  const SizedBox(width: 8),
+                ] else ...[
+                  const Icon(Icons.lock_outline, size: 18),
+                  const SizedBox(width: 8),
+                ],
+                Text(closing ? 'Clôture…' : 'Clôturer'),
               ],
             ),
           ),
-        );
-      },
-    ),
-    actions: [
-      TextButton(
-        onPressed: () async {
-          final reopening = isClosed == true;
-          try {
-            if (reopening) {
-              await widget.api.reopenGroup(widget.groupId);
-            } else {
-              final paymentMethod = await showDialog<String>(
-                context: context,
-                builder: (dialogContext) => AlertDialog(
-                  title: const Text('Mode de paiement'),
-                  content: const Text(
-                    'Choisissez le mode de paiement de cette commande.',
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(dialogContext, 'cash'),
-                      child: const Text('Caisse'),
-                    ),
-                    FilledButton(
-                      onPressed: () =>
-                          Navigator.pop(dialogContext, 'mobile_money'),
-                      child: const Text('Mobile Money'),
-                    ),
-                  ],
-                ),
-              );
-              if (paymentMethod == null || !context.mounted) return;
-              await widget.api.closeGroup(
-                widget.groupId,
-                paymentMethod: paymentMethod,
-              );
-            }
-            widget.onChanged?.call();
-            if (context.mounted) {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    reopening ? 'Commande réouverte.' : 'Commande clôturée.',
-                  ),
-                ),
-              );
-            }
-          } catch (error, stack) {
-            FrontendLog.error(
-              'Changement état commande impossible',
-              error,
-              stack,
-            );
-            if (context.mounted)
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Opération impossible : $error')),
-              );
-          }
-        },
-        child: Text(
-          isClosed == true ? 'Réouvrir le groupe' : 'Clôturer le groupe',
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Fermer'),
         ),
-      ),
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Fermer'),
-      ),
-    ],
+      ],
+    ),
   );
 }
 
@@ -360,6 +549,7 @@ class _OrderDialogState extends State<_OrderDialog> {
     ),
     actions: [
       TextButton(
+        style: _cancelButtonStyle,
         onPressed: saving ? null : () => Navigator.pop(context),
         child: const Text('Annuler'),
       ),

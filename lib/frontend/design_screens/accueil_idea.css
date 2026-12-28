@@ -1,0 +1,395 @@
+/* Accueil */
+
+position: relative;
+width: 1440px;
+height: 1024px;
+
+background: #FFFFFF;
+
+
+/* sidebar */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 25px;
+gap: 10px;
+isolation: isolate;
+
+position: absolute;
+width: 363px;
+height: 1024px;
+left: 0px;
+top: 0px;
+
+
+
+/* Frame 3 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 0px;
+gap: 10px;
+
+width: 313px;
+height: 117px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+z-index: 0;
+
+
+/* Stark. */
+
+width: 186px;
+height: 79px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 65px;
+line-height: 79px;
+/* identical to box height */
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Frame 2 */
+
+position: absolute;
+width: 313px;
+height: 476px;
+left: 25px;
+top: 152px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+z-index: 1;
+
+
+/* Frame 4 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px;
+gap: 10px;
+
+position: absolute;
+width: 258px;
+height: 52px;
+left: 25px;
+top: 41px;
+
+
+
+/* Gestion */
+
+width: 238px;
+height: 30px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* Frame 5 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px;
+gap: 10px;
+
+position: absolute;
+width: 258px;
+height: 52px;
+left: 25px;
+top: 118px;
+
+
+
+/* Frame 7 */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+gap: 10px;
+isolation: isolate;
+
+width: 173px;
+height: 48px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* Rectangle 9 */
+
+width: 173px;
+height: 48px;
+
+background: #FFE5D4;
+border-radius: 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+z-index: 0;
+
+
+/* coin */
+
+position: absolute;
+width: 14px;
+height: 44px;
+left: 2.5px;
+top: 2px;
+
+background: #FF6600;
+border-radius: 10px 0px 0px 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+z-index: 1;
+
+
+/* Accueil */
+
+position: absolute;
+width: 238px;
+height: 30px;
+left: -55px;
+top: 9px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+z-index: 2;
+
+
+/* Frame 6 */
+
+/* Auto layout */
+display: flex;
+flex-direction: row;
+justify-content: center;
+align-items: center;
+padding: 10px;
+gap: 10px;
+
+position: absolute;
+width: 258px;
+height: 52px;
+left: 25px;
+top: 200px;
+
+
+
+/* Commandes */
+
+width: 238px;
+height: 60px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 1;
+
+
+/* Les autres onglets de cette partie */
+
+position: absolute;
+width: 308px;
+height: 63px;
+left: 25px;
+top: 867px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+z-index: 2;
+
+
+/* contenu */
+
+position: absolute;
+width: 1077px;
+height: 1024px;
+left: 362px;
+top: 0px;
+
+background: #FFFCFA;
+
+
+/* Bonjour “prenom” */
+
+position: absolute;
+width: 294px;
+height: 44px;
+left: 48px;
+top: 61px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 30px;
+line-height: 36px;
+text-align: center;
+
+color: #000000;
+
+
+
+/* Bouton principal */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 10px;
+gap: 10px;
+isolation: isolate;
+
+position: absolute;
+width: 303px;
+height: 77px;
+left: 764px;
+top: 128px;
+
+
+
+/* rectangle autour */
+
+width: 283px;
+height: 57px;
+
+background: #FF6600;
+border-radius: 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+z-index: 0;
+
+
+/* Bouton */
+
+position: absolute;
+width: 225px;
+height: 30px;
+left: calc(50% - 225px/2);
+top: 23px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+z-index: 1;
+
+
+/* Vector 1 */
+
+position: absolute;
+width: 34px;
+height: 120px;
+left: 62px;
+top: 241px;
+
+border: 2px solid #000000;
+
+
+/* Line 3 */
+
+position: absolute;
+width: 296px;
+height: 0px;
+left: 28px;
+top: 844px;
+
+border: 2px solid #D5D5D5;
+

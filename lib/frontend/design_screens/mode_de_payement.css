@@ -1,0 +1,176 @@
+/* Mode de payment */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 10px;
+gap: 10px;
+isolation: isolate;
+
+position: relative;
+width: 765px;
+height: 263px;
+
+background: #FFFFFF;
+
+
+/* Rectangle 1 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 745px;
+height: 197px;
+left: 10px;
+top: 15px;
+
+background: #FFFFFF;
+border: 2px solid #D5D5D5;
+box-shadow: 4px 14px 20px 5px rgba(0, 0, 0, 0.1);
+border-radius: 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+z-index: 0;
+
+
+/* Bouton */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 324px;
+height: 57px;
+left: 412px;
+top: 132px;
+
+background: #FF6600;
+border: 2px solid #D5D5D5;
+border-radius: 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+z-index: 1;
+
+
+/* Bouton */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 306px;
+height: 57px;
+left: 33px;
+top: 132px;
+
+background: #FFFFFF;
+border: 2px solid #D5D5D5;
+border-radius: 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 2;
+flex-grow: 0;
+z-index: 2;
+
+
+/* Mode de payment */
+
+position: absolute;
+width: 680px;
+height: 47px;
+left: 43px;
+top: 42px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 3;
+flex-grow: 0;
+z-index: 3;
+
+
+/* Choississez le mode de paymenet de cette commande */
+
+position: absolute;
+width: 713px;
+height: 32px;
+left: 43px;
+top: 79px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 400;
+font-size: 25px;
+line-height: 30px;
+
+color: #000000;
+
+
+/* Inside auto layout */
+flex: none;
+order: 4;
+flex-grow: 0;
+z-index: 4;
+
+
+/* Mobile Money */
+
+position: absolute;
+width: 182px;
+height: 45px;
+left: 95px;
+top: 144px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+
+color: #737373;
+
+
+/* Inside auto layout */
+flex: none;
+order: 5;
+flex-grow: 0;
+z-index: 5;
+
+
+/* caisse */
+
+position: absolute;
+width: 86px;
+height: 37px;
+left: 531px;
+top: 144px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+
+color: #FFFFFF;
+
+
+/* Inside auto layout */
+flex: none;
+order: 6;
+flex-grow: 0;
+z-index: 6;
+

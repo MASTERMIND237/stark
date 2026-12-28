@@ -1,0 +1,189 @@
+/* PopUp */
+
+position: relative;
+width: 707px;
+height: 1097px;
+
+background: #FFFFFF;
+
+
+/* Rectangle 7 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 579px;
+height: 259px;
+left: 43px;
+top: 67px;
+
+background: #DFE7F1;
+border: 1px solid #536D8C;
+border-radius: 10px;
+
+
+/* le texte du popup ici . */
+
+position: absolute;
+width: 397px;
+height: 70px;
+left: 127px;
+top: 133px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #536D8C;
+
+
+
+/* Bouton annuler */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 0px;
+
+position: absolute;
+width: 181px;
+height: 77px;
+left: 438px;
+top: 236px;
+
+
+
+/* Bouton annuler */
+
+/* Auto layout */
+display: flex;
+flex-direction: column;
+align-items: flex-start;
+padding: 10px;
+gap: 10px;
+isolation: isolate;
+
+width: 181px;
+height: 77px;
+
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+flex-grow: 0;
+
+
+/* rectangle autour */
+
+box-sizing: border-box;
+
+width: 161px;
+height: 57px;
+
+background: #FFF2F2;
+border: 1px solid #F5E6E6;
+border-radius: 10px;
+
+/* Inside auto layout */
+flex: none;
+order: 0;
+align-self: stretch;
+flex-grow: 0;
+z-index: 0;
+
+
+/* Bouton */
+
+position: absolute;
+width: 96px;
+height: 30px;
+left: calc(50% - 96px/2 - 0.5px);
+top: 23px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #F87171;
+
+
+/* Inside auto layout */
+flex: none;
+order: 1;
+flex-grow: 0;
+z-index: 1;
+
+
+/* Rectangle 10 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 579px;
+height: 190px;
+left: 43px;
+top: 479px;
+
+background: #DCEBE2;
+border: 1px solid #16804A;
+border-radius: 10px;
+
+
+/* Popup de succes ! */
+
+position: absolute;
+width: 385px;
+height: 74px;
+left: 131px;
+top: 550px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+
+color: #527A61;
+
+
+
+/* Rectangle 11 */
+
+box-sizing: border-box;
+
+position: absolute;
+width: 579px;
+height: 188px;
+left: 43px;
+top: 747px;
+
+background: #F1DEDE;
+border: 1px solid #DC2626;
+border-radius: 10px;
+
+
+/* popup message d’erreur */
+
+position: absolute;
+width: 361px;
+height: 59px;
+left: 155px;
+top: 812px;
+
+font-family: 'Inter';
+font-style: normal;
+font-weight: 600;
+font-size: 25px;
+line-height: 30px;
+text-align: center;
+
+color: #895858;
+
+

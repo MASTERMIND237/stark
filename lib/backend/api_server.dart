@@ -47,6 +47,7 @@ class BarApi {
         category: body['category'] as String? ?? '',
         salePrice: body['salePrice'] as int? ?? -1,
         purchasePrice: body['purchasePrice'] as int? ?? 0,
+        imageData: body['imageData'] as String?,
         stockUnit: body['stockUnit'] as String? ?? '',
         lowStockThreshold: body['lowStockThreshold'] as int? ?? 0,
         stockQuantity: body['stockQuantity'] as int? ?? 0,
@@ -61,12 +62,22 @@ class BarApi {
         category: body['category'] as String?,
         salePrice: body['salePrice'] as int?,
         purchasePrice: body['purchasePrice'] as int?,
+        imageData: body['imageData'] as String?,
         stockUnit: body['stockUnit'] as String?,
         lowStockThreshold: body['lowStockThreshold'] as int?,
         isAvailable: body['isAvailable'] as bool?,
       );
       return _json(product.toJson());
     });
+    router.delete(
+      '/products/<id>',
+      (Request request, String id) => _json(service.deleteProduct(id)),
+    );
+    router.post(
+      '/products/<id>/restore',
+      (Request request, String id) =>
+          _json(service.restoreProduct(id).toJson()),
+    );
     router.post('/products/<id>/restock', (Request request, String id) async {
       final body = await _body(request);
       final product = service.restock(

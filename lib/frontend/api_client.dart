@@ -81,6 +81,7 @@ class StarkApiClient {
     required String category,
     required int salePrice,
     int purchasePrice = 0,
+    String? imageData,
     required String stockUnit,
     int lowStockThreshold = 0,
     int stockQuantity = 0,
@@ -89,6 +90,7 @@ class StarkApiClient {
     'category': category,
     'salePrice': salePrice,
     'purchasePrice': purchasePrice,
+    'imageData': imageData,
     'stockUnit': stockUnit,
     'lowStockThreshold': lowStockThreshold,
     'stockQuantity': stockQuantity,
@@ -114,6 +116,7 @@ class StarkApiClient {
     String? category,
     int? salePrice,
     int? purchasePrice,
+    String? imageData,
     String? stockUnit,
     int? lowStockThreshold,
     bool? isAvailable,
@@ -122,10 +125,17 @@ class StarkApiClient {
     'category': category,
     'salePrice': salePrice,
     'purchasePrice': purchasePrice,
+    if (imageData != null) 'imageData': imageData,
     'stockUnit': stockUnit,
     'lowStockThreshold': lowStockThreshold,
     'isAvailable': isAvailable,
   });
+
+  Future<Map<String, dynamic>> deleteProduct(String productId) =>
+      _delete('/products/$productId');
+
+  Future<Map<String, dynamic>> restoreProduct(String productId) =>
+      _post('/products/$productId/restore', {});
 
   Future<Map<String, dynamic>> cancelOrder(String orderId, {String? reason}) =>
       _post('/orders/$orderId/cancel', {'reason': reason});
