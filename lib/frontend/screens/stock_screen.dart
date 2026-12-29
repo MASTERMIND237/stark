@@ -57,7 +57,7 @@ class _Groups extends StatelessWidget {
                   ),
                   subtitle: Text(
                     '${group['peopleCount'] ?? '—'} personne(s) · ${group['status'] == 'closed' ? 'Commande clôturée' : 'Commande active'}',
-                    style: const TextStyle(color: muted, fontSize: 12),
+                    style: TextStyle(color: muted, fontSize: 12),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -202,7 +202,7 @@ class _ProductCatalogState extends State<_ProductCatalog> {
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Gérez les produits et les quantités réellement disponibles.',
           style: TextStyle(color: muted),
         ),
@@ -218,7 +218,7 @@ class _ProductCatalogState extends State<_ProductCatalog> {
               ChoiceChip(
                 label: Text(option.$2),
                 selected: stockFilter == option.$1,
-                selectedColor: const Color(0xFFFFE5D6),
+                selectedColor: selectionTint,
                 onSelected: (_) => setState(() => stockFilter = option.$1),
               ),
           ],
@@ -234,7 +234,7 @@ class _ProductCatalogState extends State<_ProductCatalog> {
                   child: ChoiceChip(
                     label: Text(category),
                     selected: categoryFilter == category,
-                    selectedColor: const Color(0xFFFFE5D6),
+                    selectedColor: selectionTint,
                     onSelected: (_) =>
                         setState(() => categoryFilter = category),
                   ),
@@ -243,17 +243,27 @@ class _ProductCatalogState extends State<_ProductCatalog> {
           ),
         ),
         const SizedBox(height: 16),
-        FutureBuilder<List<Map<String, dynamic>>>(
+        FutureBuilder<List<Object>>(
           key: ValueKey(refresh),
-          future: widget.api.products(),
+          future: Future.wait<Object>([
+            widget.api.products(),
+            widget.api.settings(),
+          ]),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting)
               return const _Loading();
             if (snapshot.hasError)
               return _Error(message: snapshot.error.toString());
-            final products = snapshot.data!.where((p) {
+            final loaded = snapshot.data!;
+            final productsWithThreshold = _productsWithAlertThreshold(
+              loaded[0] as List<Map<String, dynamic>>,
+              (loaded[1] as Map<String, dynamic>)['criticalStockThreshold']
+                      as int? ??
+                  5,
+            );
+            final products = productsWithThreshold.where((p) {
               final quantity = p['stockQuantity'] as int;
-              final threshold = p['lowStockThreshold'] as int;
+              final threshold = p['effectiveLowStockThreshold'] as int;
               return (stockFilter == 'low'
                       ? quantity <= threshold && quantity > 0
                       : stockFilter == 'empty'
@@ -330,19 +340,23 @@ class _StockSummarySidebar extends StatelessWidget {
   final StarkApiClient api;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => FutureBuilder<List<Map<String, dynamic>>>(
-    future: api.products(),
+  Widget build(BuildContext context) => FutureBuilder<List<Object>>(
+    future: Future.wait<Object>([api.products(), api.settings()]),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting)
         return const _Loading();
       if (snapshot.hasError) return _Error(message: snapshot.error.toString());
-      final products = snapshot.data!;
+      final loaded = snapshot.data!;
+      final products = _productsWithAlertThreshold(
+        loaded[0] as List<Map<String, dynamic>>,
+        (loaded[1] as Map<String, dynamic>)['criticalStockThreshold'] as int? ??
+            5,
+      );
       final low = products
           .where(
             (p) =>
-                (p['stockQuantity'] as int) <= (p['lowStockThreshold'] as int),
+                (p['stockQuantity'] as int) <=
+                (p['effectiveLowStockThreshold'] as int),
           )
           .toList();
       final value = products.fold<int>(
@@ -375,7 +389,7 @@ class _StockSummarySidebar extends StatelessWidget {
             value: '${low.length}',
             label: 'Produits à commander',
             warning: low.isNotEmpty,
-            backgroundColor: Colors.white,
+            backgroundColor: surface,
             borderColor: const Color(0xFFDC2626),
             onTap: () => _showProducts(
               context,
@@ -402,20 +416,16 @@ class _StockSummarySidebar extends StatelessWidget {
       builder: (_) => BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
         child: AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
             side: BorderSide(
-              color: isReorderList
-                  ? const Color(0xFFDC2626)
-                  : const Color(0xFFD5D5D5),
+              color: isReorderList ? const Color(0xFFDC2626) : border,
               width: 1,
             ),
           ),
           title: Text(title),
-          icon: isReorderList
-              ? const Icon(Icons.error_outline, color: danger)
-              : null,
+          icon: isReorderList ? Icon(Icons.error_outline, color: danger) : null,
           content: SizedBox(
             width: 460,
             height: 420,
@@ -455,6 +465,20 @@ class _StockSummarySidebar extends StatelessWidget {
   }
 }
 
+List<Map<String, dynamic>> _productsWithAlertThreshold(
+  List<Map<String, dynamic>> products,
+  int globalThreshold,
+) => products
+    .map(
+      (product) => {
+        ...product,
+        'effectiveLowStockThreshold': (product['lowStockThreshold'] as int) > 0
+            ? product['lowStockThreshold']
+            : globalThreshold,
+      },
+    )
+    .toList();
+
 class _StockSummaryCard extends StatelessWidget {
   const _StockSummaryCard({
     required this.icon,
@@ -462,23 +486,23 @@ class _StockSummaryCard extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.warning = false,
-    this.backgroundColor = Colors.white,
-    this.borderColor = border,
+    this.backgroundColor,
+    this.borderColor,
   });
   final IconData icon;
   final String value;
   final String label;
   final VoidCallback onTap;
   final bool warning;
-  final Color backgroundColor;
-  final Color borderColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
   @override
   Widget build(BuildContext context) => Card(
-    color: backgroundColor,
+    color: backgroundColor ?? surface,
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(cardRadius),
-      side: BorderSide(color: borderColor, width: 1),
+      side: BorderSide(color: borderColor ?? border, width: 1),
     ),
     child: InkWell(
       onTap: onTap,
@@ -500,14 +524,11 @@ class _StockSummaryCard extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  Text(
-                    label,
-                    style: const TextStyle(color: muted, fontSize: 12),
-                  ),
+                  Text(label, style: TextStyle(color: muted, fontSize: 12)),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: muted, size: 18),
+            Icon(Icons.chevron_right, color: muted, size: 18),
           ],
         ),
       ),
@@ -538,11 +559,13 @@ class _CatalogProductRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final available = product['isAvailable'] == true;
     final quantity = product['stockQuantity'] as int;
-    final threshold = product['lowStockThreshold'] as int;
+    final threshold =
+        product['effectiveLowStockThreshold'] as int? ??
+        product['lowStockThreshold'] as int;
     final warning = quantity <= threshold;
     return Card(
       margin: EdgeInsets.zero,
-      color: Colors.white,
+      color: surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(cardRadius),
@@ -571,7 +594,7 @@ class _CatalogProductRow extends StatelessWidget {
                       right: 2,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.94),
+                          color: surface.withValues(alpha: 0.94),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -627,7 +650,7 @@ class _CatalogProductRow extends StatelessWidget {
                               tooltip: 'Supprimer le produit',
                               visualDensity: VisualDensity.compact,
                               onPressed: onDelete,
-                              icon: const Icon(
+                              icon: Icon(
                                 Icons.delete_outline,
                                 color: danger,
                                 size: 19,
@@ -651,7 +674,7 @@ class _CatalogProductRow extends StatelessWidget {
             Text(
               '${product['category']}',
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: muted, fontSize: 12),
+              style: TextStyle(color: muted, fontSize: 12),
             ),
             const SizedBox(height: 4),
             Text(
@@ -861,7 +884,7 @@ class _MovementHistoryDialogState extends State<_MovementHistoryDialog> {
                             final delta = movement['quantityDelta'] as int;
                             return Card(
                               margin: const EdgeInsets.only(bottom: 8),
-                              color: Colors.white,
+                              color: surface,
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(cardRadius),
@@ -923,7 +946,7 @@ class _StockMovementChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      const Padding(
+      Padding(
         padding: EdgeInsets.symmetric(vertical: 8),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -944,7 +967,7 @@ class _StockMovementChart extends StatelessWidget {
           child: const SizedBox.expand(),
         ),
       ),
-      const Padding(
+      Padding(
         padding: EdgeInsets.only(top: 8),
         child: Text(
           'Quantité par mouvement · 14 derniers mouvements',
@@ -960,7 +983,7 @@ class _StockMovementChart extends StatelessWidget {
                 child: Text(
                   _movementDayLabel('${movement['createdAt']}'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: muted, fontSize: 9),
+                  style: TextStyle(color: muted, fontSize: 9),
                 ),
               ),
           ],
@@ -1164,7 +1187,7 @@ class _ProductDialogState extends State<_ProductDialog> {
                         onPressed: saving
                             ? null
                             : () => setState(() => imageData = ''),
-                        icon: const Icon(Icons.delete_outline, color: danger),
+                        icon: Icon(Icons.delete_outline, color: danger),
                       ),
                     ],
                   ],
@@ -1173,13 +1196,9 @@ class _ProductDialogState extends State<_ProductDialog> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.zoom_in_outlined,
-                        size: 18,
-                        color: muted,
-                      ),
+                      Icon(Icons.zoom_in_outlined, size: 18, color: muted),
                       const SizedBox(width: 8),
-                      const Text('Cadrage', style: TextStyle(color: muted)),
+                      Text('Cadrage', style: TextStyle(color: muted)),
                       Expanded(
                         child: Slider(
                           min: 1,

@@ -12,6 +12,107 @@ class BarService {
 
   Database get _db => database.raw;
 
+  static const _defaultSettings = <String, Object?>{
+    'barName': '',
+    'barAddress': '',
+    'barPhone': '',
+    'criticalStockThreshold': 5,
+    'backupFrequency': 'never',
+    'themeMode': 'light',
+    'fontScale': 1.0,
+    'lastAutomaticBackupAt': '',
+  };
+
+  Map<String, Object?> settings() {
+    final stored = {
+      for (final row in _db.select('SELECT key, value FROM app_settings'))
+        row['key'] as String: row['value'] as String,
+    };
+    final result = Map<String, Object?>.from(_defaultSettings);
+    for (final key in result.keys.toList()) {
+      final value = stored[key];
+      if (value == null) continue;
+      result[key] = switch (key) {
+        'criticalStockThreshold' => int.tryParse(value) ?? 5,
+        'fontScale' => double.tryParse(value) ?? 1.0,
+        _ => value,
+      };
+    }
+    return result;
+  }
+
+  Map<String, Object?> updateSettings(Map<String, dynamic> input) {
+    final current = settings();
+    final barName = (input['barName'] as String? ?? '${current['barName']}')
+        .trim();
+    final address =
+        (input['barAddress'] as String? ?? '${current['barAddress']}').trim();
+    final phone = (input['barPhone'] as String? ?? '${current['barPhone']}')
+        .trim();
+    final threshold =
+        input['criticalStockThreshold'] as int? ??
+        current['criticalStockThreshold'] as int;
+    final frequency =
+        input['backupFrequency'] as String? ??
+        current['backupFrequency'] as String;
+    final themeMode =
+        input['themeMode'] as String? ?? current['themeMode'] as String;
+    final fontScale =
+        (input['fontScale'] as num?)?.toDouble() ??
+        current['fontScale'] as double;
+
+    if (barName.length > 120 || address.length > 240 || phone.length > 40) {
+      throw const BackendException('Un champ d’identité est trop long.');
+    }
+    if (threshold < 0 || threshold > 100000) {
+      throw const BackendException(
+        'Le seuil de stock doit être entre 0 et 100 000.',
+      );
+    }
+    if (!const {'never', 'daily', 'weekly'}.contains(frequency)) {
+      throw const BackendException('Fréquence de sauvegarde invalide.');
+    }
+    if (!const {'light', 'dark'}.contains(themeMode)) {
+      throw const BackendException('Thème invalide.');
+    }
+    if (fontScale < 0.9 || fontScale > 1.3) {
+      throw const BackendException(
+        'La taille de police doit être entre 90 % et 130 %.',
+      );
+    }
+
+    final values = <String, Object>{
+      'barName': barName,
+      'barAddress': address,
+      'barPhone': phone,
+      'criticalStockThreshold': threshold,
+      'backupFrequency': frequency,
+      'themeMode': themeMode,
+      'fontScale': fontScale,
+    };
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      for (final entry in values.entries) {
+        _db.execute(
+          'INSERT INTO app_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+          [entry.key, '${entry.value}'],
+        );
+      }
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+    return settings();
+  }
+
+  void markAutomaticBackup(DateTime at) {
+    _db.execute(
+      "INSERT INTO app_settings (key, value) VALUES ('lastAutomaticBackupAt', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+      [at.toUtc().toIso8601String()],
+    );
+  }
+
   static const _backupTables = [
     'app_settings',
     'groups',

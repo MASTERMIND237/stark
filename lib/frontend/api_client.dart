@@ -25,6 +25,11 @@ class StarkApiClient {
 
   Future<Map<String, dynamic>> createBackup() => _get('/backup');
 
+  Future<Map<String, dynamic>> settings() => _get('/settings');
+
+  Future<Map<String, dynamic>> updateSettings(Map<String, dynamic> settings) =>
+      _put('/settings', settings);
+
   Future<Map<String, dynamic>> restoreBackup(Map<String, dynamic> backup) =>
       _post('/restore', {'backup': backup});
 
@@ -228,6 +233,27 @@ class StarkApiClient {
       return _decodeAndReport(response, path);
     } catch (error, stack) {
       FrontendLog.error('PATCH échoué $path', error, stack);
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> _put(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    FrontendLog.info('PUT $path', body);
+    try {
+      final response = await _client.put(
+        Uri.parse('$baseUrl$path'),
+        headers: {
+          'content-type': 'application/json',
+          'accept': 'application/json',
+        },
+        body: jsonEncode(body),
+      );
+      return _decodeAndReport(response, path);
+    } catch (error, stack) {
+      FrontendLog.error('PUT échoué $path', error, stack);
       rethrow;
     }
   }

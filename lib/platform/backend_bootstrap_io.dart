@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
+import '../backend/automatic_backup.dart';
 import '../backend/api_server.dart';
 import '../backend/bar_service.dart';
 import '../backend/database.dart';
@@ -50,8 +51,10 @@ Future<void> _serveBackend(List<Object> args) async {
   BarDatabase? database;
   try {
     database = BarDatabase(databasePath);
+    final service = BarService(database);
+    AutomaticBackupScheduler(service, databasePath).start();
     final server = await shelf_io.serve(
-      BarApi(BarService(database)).handler,
+      BarApi(service).handler,
       InternetAddress.loopbackIPv4,
       8080,
     );

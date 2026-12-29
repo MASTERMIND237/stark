@@ -1,120 +1,178 @@
 part of '../app.dart';
 
-class StarkApp extends StatelessWidget {
+class StarkApp extends StatefulWidget {
   const StarkApp({super.key});
+
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Stark — Gestion du bar',
-    debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: orange),
-      scaffoldBackgroundColor: canvas,
-      useMaterial3: true,
-      fontFamily: 'Arial',
-      cardTheme: const CardThemeData(color: Colors.white, elevation: 0),
-      dialogTheme: DialogThemeData(
-        backgroundColor: Colors.white,
-        elevation: 14,
-        shadowColor: const Color(0x26000000),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: Color(0xFFD5D5D5), width: 1.5),
-        ),
-        titleTextStyle: const TextStyle(
-          color: ink,
-          fontSize: 20,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: surfaceSecondary,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFD5D5D5)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFD5D5D5)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: orange, width: 1.5),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 13,
-        ),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (states) =>
-                states.contains(WidgetState.hovered) ? orangeHover : orange,
+  State<StarkApp> createState() => _StarkAppState();
+}
+
+class _StarkAppState extends State<StarkApp> {
+  late final StarkApiClient api = StarkApiClient(baseUrl: _apiUrl());
+  Map<String, dynamic> preferences = {'themeMode': 'light', 'fontScale': 1.0};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    try {
+      _applyPreferences(await api.settings());
+    } catch (error, stack) {
+      FrontendLog.error('Chargement des paramètres impossible', error, stack);
+    }
+  }
+
+  void _applyPreferences(Map<String, dynamic> value) {
+    if (!mounted) return;
+    setState(() {
+      preferences = value;
+      StarkPalette.dark = value['themeMode'] == 'dark';
+    });
+  }
+
+  @override
+  void dispose() {
+    api.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = preferences['themeMode'] == 'dark';
+    final scale = (preferences['fontScale'] as num?)?.toDouble() ?? 1.0;
+    return MaterialApp(
+      title: 'Stark — Gestion du bar',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: orange,
+          brightness: dark ? Brightness.dark : Brightness.light,
+        ).copyWith(surface: surface, onSurface: ink),
+        scaffoldBackgroundColor: canvas,
+        useMaterial3: true,
+        fontFamily: 'Arial',
+        cardTheme: CardThemeData(color: surface, elevation: 0),
+        dialogTheme: DialogThemeData(
+          backgroundColor: surface,
+          elevation: 14,
+          shadowColor: dark ? const Color(0x80000000) : const Color(0x26000000),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: border, width: 1.5),
           ),
-          foregroundColor: const WidgetStatePropertyAll(Colors.white),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          titleTextStyle: TextStyle(
+            color: ink,
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
           ),
         ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: ButtonStyle(
-          foregroundColor: WidgetStateProperty.resolveWith(
-            (states) =>
-                states.contains(WidgetState.hovered) ? Colors.black : ink,
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: surfaceSecondary,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: border),
           ),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.hovered)
-                ? const Color(0xFFE5E5E5)
-                : Colors.white,
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: border),
           ),
-          side: WidgetStateProperty.resolveWith(
-            (states) => BorderSide(
-              color: states.contains(WidgetState.hovered)
-                  ? Colors.black
-                  : border,
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: const BorderSide(color: orange, width: 1.5),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 13,
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: ButtonStyle(
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.hovered) ? orangeHover : orange,
+            ),
+            foregroundColor: const WidgetStatePropertyAll(Colors.white),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
           ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: ButtonStyle(
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.hovered)
+                  ? (dark ? Colors.white : Colors.black)
+                  : ink,
+            ),
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.hovered)
+                  ? (dark ? const Color(0xFF343434) : const Color(0xFFE5E5E5))
+                  : surface,
+            ),
+            side: WidgetStateProperty.resolveWith(
+              (states) => BorderSide(
+                color: states.contains(WidgetState.hovered)
+                    ? (dark ? Colors.white : Colors.black)
+                    : border,
+              ),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          ),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: ButtonStyle(
+            foregroundColor: WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.hovered) ? orangeHover : muted,
+            ),
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.hovered)
+                  ? (dark ? const Color(0xFF3A2B23) : const Color(0xFFFFF2EA))
+                  : Colors.transparent,
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          ),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: informationTint,
+          contentTextStyle: TextStyle(color: information),
+          actionTextColor: information,
+          elevation: 12,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+            side: BorderSide(color: information.withValues(alpha: .35)),
           ),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(
-        style: ButtonStyle(
-          foregroundColor: WidgetStateProperty.resolveWith(
-            (states) =>
-                states.contains(WidgetState.hovered) ? orangeHover : muted,
-          ),
-          backgroundColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.hovered)
-                ? const Color(0xFFFFF2EA)
-                : Colors.transparent,
-          ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        ),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(scale)),
+        child: child ?? const SizedBox.shrink(),
       ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: informationTint,
-        contentTextStyle: const TextStyle(color: information),
-        actionTextColor: information,
-        elevation: 12,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: Color(0xFFC9D8F5)),
-        ),
-      ),
-    ),
-    home: const BarWebShell(),
-  );
+      home: BarWebShell(api: api, onSettingsChanged: _applyPreferences),
+    );
+  }
 }
 
 class BarWebShell extends StatefulWidget {
-  const BarWebShell({super.key});
+  const BarWebShell({
+    super.key,
+    required this.api,
+    required this.onSettingsChanged,
+  });
+  final StarkApiClient api;
+  final ValueChanged<Map<String, dynamic>> onSettingsChanged;
   @override
   State<BarWebShell> createState() => _BarWebShellState();
 }
@@ -122,7 +180,7 @@ class BarWebShell extends StatefulWidget {
 class _BarWebShellState extends State<BarWebShell> {
   int tab = 0;
   int refreshToken = 0;
-  final api = StarkApiClient(baseUrl: _apiUrl());
+  StarkApiClient get api => widget.api;
   static const labels = [
     'Accueil',
     'Commandes',
@@ -131,12 +189,8 @@ class _BarWebShellState extends State<BarWebShell> {
     'Sauvegarde',
     'Statistiques',
     'Rapports de vente',
+    'Paramètres',
   ];
-  @override
-  void dispose() {
-    api.close();
-    super.dispose();
-  }
 
   Future<void> _createGroup() async {
     final groupId = await showDialog<String>(
@@ -165,8 +219,8 @@ class _BarWebShellState extends State<BarWebShell> {
                 'Stark · ${labels[tab]}',
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
-              backgroundColor: Colors.white,
-              surfaceTintColor: Colors.white,
+              backgroundColor: surface,
+              surfaceTintColor: surface,
             )
           : null,
       body: Row(
@@ -178,6 +232,7 @@ class _BarWebShellState extends State<BarWebShell> {
               key: ValueKey(refreshToken),
               tab: tab,
               api: api,
+              onSettingsChanged: widget.onSettingsChanged,
               onTab: (v) => setState(() => tab = v),
               onDayClosed: () => setState(() => refreshToken++),
             ),
@@ -242,7 +297,7 @@ class _SideBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: 238,
-    color: Colors.white,
+    color: surface,
     padding: const EdgeInsets.fromLTRB(14, 24, 14, 14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -289,7 +344,7 @@ class _SideBar extends StatelessWidget {
           extra: _Nav(
             icon: Icons.settings_outlined,
             label: 'Paramètres',
-            onTap: () {},
+            onTap: () => onTab(7),
           ),
         ),
       ],
@@ -326,7 +381,7 @@ class _SidebarSection extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 8, 0, 5),
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   color: muted,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -391,9 +446,9 @@ class _Nav extends StatelessWidget {
       child: ListTile(
         onTap: onTap,
         dense: true,
-        hoverColor: active ? const Color(0xFFFFE5D4) : surfaceSecondary,
+        hoverColor: active ? selectionTint : surfaceSecondary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        tileColor: active ? const Color(0xFFFFE5D4) : null,
+        tileColor: active ? selectionTint : null,
         leading: Icon(icon, size: 20, color: active ? orange : ink),
         title: Text(
           label,
@@ -413,11 +468,13 @@ class _Content extends StatelessWidget {
     super.key,
     required this.tab,
     required this.api,
+    required this.onSettingsChanged,
     required this.onTab,
     required this.onDayClosed,
   });
   final int tab;
   final StarkApiClient api;
+  final ValueChanged<Map<String, dynamic>> onSettingsChanged;
   final ValueChanged<int> onTab;
   final VoidCallback onDayClosed;
   @override
@@ -437,6 +494,7 @@ class _Content extends StatelessWidget {
           4 => _BackupRestore(api: api),
           5 => _Stats(api: api),
           6 => _SalesReports(api: api),
+          7 => _SettingsScreen(api: api, onSaved: onSettingsChanged),
           _ => _Home(api: api, onTab: onTab, onDayClosed: onDayClosed),
         },
       ),

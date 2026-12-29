@@ -209,11 +209,11 @@ class _GroupDetailsDialogLiveState extends State<_GroupDetailsDialogLive> {
                   ),
                   Text(
                     'Total : ${group['totalAmount']} F',
-                    style: const TextStyle(color: muted),
+                    style: TextStyle(color: muted),
                   ),
                   const Divider(),
                   if (orders.isEmpty)
-                    const Text(
+                    Text(
                       'Aucune commande enregistrée.',
                       style: TextStyle(color: muted),
                     ),
@@ -259,7 +259,7 @@ class _GroupDetailsDialogLiveState extends State<_GroupDetailsDialogLive> {
                     const SizedBox(height: 4),
                     Text(
                       'Total à payer : $_currentTotal F',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: ink,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -287,7 +287,7 @@ class _GroupDetailsDialogLiveState extends State<_GroupDetailsDialogLive> {
                         labelText: 'Montant payé par le client (F)',
                         hintText: 'Saisir le montant reçu',
                         labelStyle: const TextStyle(fontSize: 15),
-                        hintStyle: const TextStyle(fontSize: 14, color: muted),
+                        hintStyle: TextStyle(fontSize: 14, color: muted),
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 18,
@@ -414,12 +414,12 @@ class _GroupDetailsDialogLiveState extends State<_GroupDetailsDialogLive> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (closing) ...[
-                  const SizedBox(
+                  SizedBox(
                     width: 16,
                     height: 16,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: surface,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -510,7 +510,7 @@ class _OrderDialogState extends State<_OrderDialog> {
                     for (final product in products)
                       Card(
                         margin: const EdgeInsets.only(bottom: 8),
-                        color: Colors.white,
+                        color: surface,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(cardRadius),

@@ -18,5 +18,6 @@ part 'screens/home_screen.dart';
 part 'screens/orders_screen.dart';
 part 'screens/stock_screen.dart';
 part 'screens/history_stats_screens.dart';
+part 'screens/settings_screen.dart';
 part 'dialogs/bar_dialogs.dart';
 part 'widgets/bar_widgets.dart';

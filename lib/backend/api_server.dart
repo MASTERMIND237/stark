@@ -20,6 +20,11 @@ class BarApi {
           _json({'status': 'ok', 'service': 'stark-bar-backend'}),
     );
     router.get('/backup', (Request request) => _json(service.createBackup()));
+    router.get('/settings', (Request request) => _json(service.settings()));
+    router.put('/settings', (Request request) async {
+      final body = await _body(request);
+      return _json(service.updateSettings(body));
+    });
     router.post('/restore', (Request request) async {
       final body = await _body(request);
       final backup = body['backup'];
@@ -241,7 +246,8 @@ class BarApi {
       headers: {
         ...response.headers,
         'access-control-allow-origin': '*',
-        'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+        'access-control-allow-methods':
+            'GET, POST, PUT, PATCH, DELETE, OPTIONS',
         'access-control-allow-headers': 'Origin, Content-Type, Accept',
       },
     ),
@@ -251,7 +257,7 @@ class BarApi {
             headers: {
               'access-control-allow-origin': '*',
               'access-control-allow-methods':
-                  'GET, POST, PATCH, DELETE, OPTIONS',
+                  'GET, POST, PUT, PATCH, DELETE, OPTIONS',
               'access-control-allow-headers': 'Origin, Content-Type, Accept',
             },
           )

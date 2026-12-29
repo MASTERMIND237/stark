@@ -174,7 +174,7 @@ class _Metric extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFEFE8),
+            color: selectionTint,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icon, color: orange, size: 20),
@@ -195,7 +195,7 @@ class _Metric extends StatelessWidget {
               Text(
                 label,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: muted, fontSize: 11),
+                style: TextStyle(color: muted, fontSize: 11),
               ),
             ],
           ),
@@ -262,11 +262,11 @@ class _Products extends StatelessWidget {
               for (final p in s.data!.take(6))
                 Card(
                   margin: EdgeInsets.zero,
-                  color: Colors.white,
+                  color: surface,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
-                    side: const BorderSide(color: Color(0xFFE7E7E7)),
+                    side: BorderSide(color: neutralCardBorder),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,20 +303,14 @@ class _Products extends StatelessWidget {
                                 '${p['category']}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: muted,
-                                  fontSize: 11,
-                                ),
+                                style: TextStyle(color: muted, fontSize: 11),
                               ),
                               const Spacer(),
                               Text(
                                 '${p['stockQuantity']} ${p['stockUnit']} en stock',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: muted,
-                                  fontSize: 11,
-                                ),
+                                style: TextStyle(color: muted, fontSize: 11),
                               ),
                             ],
                           ),
@@ -341,8 +335,8 @@ class _Surface extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: const Color(0xFFE7E7E7)),
+      color: surface,
+      border: Border.all(color: neutralCardBorder),
       borderRadius: BorderRadius.circular(10),
     ),
     child: child,
@@ -367,7 +361,7 @@ class _Empty extends StatelessWidget {
   Widget build(BuildContext context) => _Surface(
     child: Padding(
       padding: const EdgeInsets.all(22),
-      child: Text(message, style: const TextStyle(color: muted)),
+      child: Text(message, style: TextStyle(color: muted)),
     ),
   );
 }
@@ -379,7 +373,7 @@ class _Error extends StatelessWidget {
   Widget build(BuildContext context) => _Surface(
     child: Padding(
       padding: const EdgeInsets.all(16),
-      child: Text(message, style: const TextStyle(color: danger)),
+      child: Text(message, style: TextStyle(color: danger)),
     ),
   );
 }

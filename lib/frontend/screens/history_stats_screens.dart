@@ -42,7 +42,7 @@ class _History extends StatelessWidget {
             style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Journal des ventes validées, classé par jour.',
             style: TextStyle(color: muted),
           ),
@@ -51,7 +51,7 @@ class _History extends StatelessWidget {
           for (final day in days)
             Card(
               margin: const EdgeInsets.only(bottom: 12),
-              color: Colors.white,
+              color: surface,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(cardRadius),
@@ -64,7 +64,7 @@ class _History extends StatelessWidget {
                 ),
                 subtitle: Text(
                   '${day['orderCount']} vente(s) · ${day['revenue']} F',
-                  style: const TextStyle(color: muted),
+                  style: TextStyle(color: muted),
                 ),
                 children: [
                   for (final order in (day['orders'] as List).cast<Map>())
@@ -212,7 +212,7 @@ class _BackupRestoreState extends State<_BackupRestore> {
         style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900),
       ),
       const SizedBox(height: 8),
-      const Text(
+      Text(
         'Protégez les produits, les stocks, les commandes et les historiques.',
         style: TextStyle(color: muted),
       ),
@@ -228,7 +228,7 @@ class _BackupRestoreState extends State<_BackupRestore> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Télécharge un fichier JSON contenant toutes les données enregistrées dans Stark. Conserve ce fichier dans un endroit sûr.',
               style: TextStyle(color: muted),
             ),
@@ -253,7 +253,7 @@ class _BackupRestoreState extends State<_BackupRestore> {
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Sélectionne un fichier JSON Stark déjà téléchargé. Une confirmation sera demandée avant le remplacement des données actuelles.',
               style: TextStyle(color: muted),
             ),
@@ -467,7 +467,7 @@ class _SalesReportsState extends State<_SalesReports> {
           ],
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'Générez un rapport détaillé sur une période sélectionnée.',
           style: TextStyle(color: muted),
         ),
@@ -606,7 +606,7 @@ class _ReportView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               if (categories.isEmpty)
-                const Text(
+                Text(
                   'Aucune vente sur cette période.',
                   style: TextStyle(color: muted),
                 ),
@@ -623,7 +623,7 @@ class _ReportView extends StatelessWidget {
                               : (row['netRevenue'] as int) / max,
                           minHeight: 12,
                           color: orange,
-                          backgroundColor: const Color(0xFFFFE5D6),
+                          backgroundColor: selectionTint,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -721,7 +721,7 @@ class _StatsState extends State<_Stats> {
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Analyse persistante des ventes, du stock et des écarts d’inventaire.',
             style: TextStyle(color: muted),
           ),
@@ -889,7 +889,7 @@ class _RankingPanel extends StatelessWidget {
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 10),
-        if (items.isEmpty) Text(empty, style: const TextStyle(color: muted)),
+        if (items.isEmpty) Text(empty, style: TextStyle(color: muted)),
         for (final item in items.take(6))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -908,7 +908,7 @@ class _RankingPanel extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   '${item['category']}',
-                  style: const TextStyle(color: muted, fontSize: 11),
+                  style: TextStyle(color: muted, fontSize: 11),
                 ),
               ],
             ),
@@ -938,7 +938,7 @@ class _StockAnalysisPanel extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         if (items.isEmpty)
-          const Text('Aucune donnée.', style: TextStyle(color: muted)),
+          Text('Aucune donnée.', style: TextStyle(color: muted)),
         for (final item in items.take(6))
           Padding(
             padding: const EdgeInsets.only(bottom: 9),
@@ -964,7 +964,7 @@ class _StockAnalysisPanel extends StatelessWidget {
                     padding: const EdgeInsets.only(left: 8),
                     child: Text(
                       'écart ${item['variance']}',
-                      style: const TextStyle(color: muted, fontSize: 11),
+                      style: TextStyle(color: muted, fontSize: 11),
                     ),
                   ),
               ],
@@ -1025,7 +1025,7 @@ class _AnalyticsBarChart extends StatelessWidget {
                       '${item['category']}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: muted),
+                      style: TextStyle(fontSize: 10, color: muted),
                     ),
                   ],
                 ),

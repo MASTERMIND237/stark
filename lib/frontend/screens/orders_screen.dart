@@ -471,7 +471,7 @@ class _OrdersState extends State<_Orders> {
                             ChoiceChip(
                               label: Text(option.$2),
                               selected: groupFilter == option.$1,
-                              selectedColor: const Color(0xFFFFE5D6),
+                              selectedColor: selectionTint,
                               onSelected: (_) => setState(() {
                                 groupFilter = option.$1;
                                 _screenFuture = _loadData();
@@ -493,7 +493,7 @@ class _OrdersState extends State<_Orders> {
                                 child: ChoiceChip(
                                   label: Text(category),
                                   selected: categoryFilter == category,
-                                  selectedColor: const Color(0xFFFFE5D6),
+                                  selectedColor: selectionTint,
                                   onSelected: (_) =>
                                       setState(() => categoryFilter = category),
                                 ),
@@ -650,14 +650,14 @@ class _ProductSearchField extends StatelessWidget {
               ],
             ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: surface,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: border),
+              borderSide: BorderSide(color: border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: ink, width: 1.5),
+              borderSide: BorderSide(color: ink, width: 1.5),
             ),
           ),
         ),
@@ -686,7 +686,7 @@ class _OrderProductCard extends StatelessWidget {
       width: 150,
       height: 150,
       child: Material(
-        color: Colors.white,
+        color: surface,
         borderRadius: BorderRadius.circular(cardRadius),
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -699,11 +699,11 @@ class _OrderProductCard extends StatelessWidget {
     ),
     child: Card(
       margin: EdgeInsets.zero,
-      color: Colors.white,
+      color: surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(cardRadius),
-        side: highlighted ? const BorderSide(color: ink, width: 2) : cardBorder,
+        side: highlighted ? BorderSide(color: ink, width: 2) : cardBorder,
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(cardRadius),
@@ -733,7 +733,7 @@ class _OrderProductCard extends StatelessWidget {
                 '${product['category']}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: muted, fontSize: 11),
+                style: TextStyle(color: muted, fontSize: 11),
               ),
               const SizedBox(height: 4),
               Row(
@@ -849,7 +849,7 @@ class _OrderGroupsSidebarState extends State<_OrderGroupsSidebar> {
         ),
         const SizedBox(height: 4),
         if (widget.groups.isEmpty)
-          const Text('Aucune commande.', style: TextStyle(color: muted)),
+          Text('Aucune commande.', style: TextStyle(color: muted)),
         for (final group in widget.groups)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -858,9 +858,7 @@ class _OrderGroupsSidebarState extends State<_OrderGroupsSidebar> {
               onAccept: (product) =>
                   widget.onDropProduct(group['id'] as String, product),
               builder: (context, candidates, rejected) => Material(
-                color: candidates.isNotEmpty
-                    ? const Color(0xFFFFEFE8)
-                    : Colors.white,
+                color: candidates.isNotEmpty ? selectionTint : surface,
                 borderRadius: BorderRadius.circular(cardRadius),
                 clipBehavior: Clip.antiAlias,
                 child: Column(
@@ -895,7 +893,7 @@ class _OrderGroupsSidebarState extends State<_OrderGroupsSidebar> {
                                     group['status'] == 'closed'
                                         ? 'Clôturé'
                                         : '${group['totalAmount']} F · actif',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: muted,
                                       fontSize: 11,
                                     ),
@@ -945,13 +943,13 @@ class _OrderGroupsSidebarState extends State<_OrderGroupsSidebar> {
               padding: const EdgeInsets.all(12),
               child: Text(
                 'Produits indisponibles : ${snapshot.error}',
-                style: const TextStyle(color: danger, fontSize: 12),
+                style: TextStyle(color: danger, fontSize: 12),
               ),
             );
           } else {
             final items = _items(snapshot.data!);
             content = items.isEmpty
-                ? const Padding(
+                ? Padding(
                     padding: EdgeInsets.all(12),
                     child: Text(
                       'Aucun produit dans cette commande.',
@@ -999,7 +997,7 @@ class _OrderGroupsSidebarState extends State<_OrderGroupsSidebar> {
                                           ),
                                           Text(
                                             '${item['category']}',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               color: muted,
                                               fontSize: 10,
                                             ),
@@ -1018,7 +1016,7 @@ class _OrderGroupsSidebarState extends State<_OrderGroupsSidebar> {
                                       ),
                                       child: Text(
                                         '×${item['quantity']}',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: ink,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 11,
@@ -1036,9 +1034,9 @@ class _OrderGroupsSidebarState extends State<_OrderGroupsSidebar> {
           }
           return Container(
             width: double.infinity,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(top: BorderSide(color: border)),
-              color: Colors.white,
+              color: surface,
             ),
             child: Stack(
               children: [

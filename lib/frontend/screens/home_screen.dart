@@ -36,7 +36,7 @@ class _HomeState extends State<_Home> {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: surface,
               border: Border.all(color: border),
               borderRadius: BorderRadius.circular(10),
             ),
@@ -54,12 +54,12 @@ class _HomeState extends State<_Home> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Bonne journée au bar.',
                       style: TextStyle(color: muted),
                     ),
                     const SizedBox(height: 22),
-                    const Text(
+                    Text(
                       'CHIFFRE D’AFFAIRES DU JOUR',
                       style: TextStyle(
                         color: muted,
