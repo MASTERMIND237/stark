@@ -30,8 +30,9 @@ Future<String?> pickAndPrepareImage() async {
     throw const FormatException('L’image d’origine ne doit pas dépasser 8 Mo.');
   }
   final decoded = img.decodeImage(bytes);
-  if (decoded == null)
+  if (decoded == null) {
     throw const FormatException('Cette image ne peut pas être lue.');
+  }
   final oriented = img.bakeOrientation(decoded);
   final scale = math.min(1.0, 900 / math.max(oriented.width, oriented.height));
   final resized = img.copyResize(

@@ -32,10 +32,28 @@ jobs:
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath stark-windows-x64.zip -CompressionLevel Optimal
 
+      - name: Installer Inno Setup
+        run: choco install innosetup --yes --no-progress
+
+      - name: Compiler l’installateur Windows
+        shell: pwsh
+        run: |
+          $compiler = (Get-Command ISCC.exe -ErrorAction Stop).Source
+          & $compiler /Qp installer/stark.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Publier le ZIP comme artefact
         uses: actions/upload-artifact@v4
         with:
           name: stark-windows-x64
           path: stark-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publier l’installateur comme artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stark-windows-x64-setup
+          path: build/installer-output/stark-windows-x64-setup.exe
           if-no-files-found: error
           retention-days: 30

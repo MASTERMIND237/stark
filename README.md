@@ -2,19 +2,21 @@
 
 Stark est une application Flutter avec un backend Dart/Shelf et une base SQLite. Elle peut être lancée en web avec Docker ou distribuée comme application Windows portable dans un ZIP ; les testeurs n’ont besoin ni de Flutter ni de Chrome.
 
-## Application Windows portable (ZIP)
+## Application Windows (ZIP portable ou installateur)
 
 Le projet peut être développé depuis Fedora : la compilation Windows est effectuée par GitHub Actions sur une machine Windows, donc aucun Microsoft Store ni poste Windows de développement n’est requis.
+
+Pour valider le rendu final, lance l’installateur sur Windows 10/11. Bottles exécute le programme via Wine sous Linux et ne reproduit pas complètement les polices, le rendu DPI ni le réseau loopback de Windows ; ce n’est pas une cible de validation prise en charge par Flutter.
 
 1. Envoie tes changements sur GitHub (`git push`).
 2. Dans le dépôt GitHub, ouvre **Actions** puis **Windows portable ZIP**.
 3. Sélectionne **Run workflow** et lance la compilation.
-4. Une fois le workflow terminé, ouvre son résultat et télécharge l’artefact **stark-windows-x64**.
-5. Décompresse le ZIP dans un dossier, puis lance `stark.exe`.
+4. Une fois le workflow terminé, ouvre son résultat et télécharge l’artefact **stark-windows-x64-setup** pour installer l’application, ou **stark-windows-x64** pour la version ZIP portable.
+5. Lance `stark-windows-x64-setup.exe` et suis l’assistant ; pour le ZIP, décompresse-le puis lance `stark.exe`.
 
 Le ZIP contient l’exécutable, Flutter et les fichiers nécessaires à l’application. Le backend démarre automatiquement avec Stark ; il n’y a pas de commande Dart à lancer. La base locale est créée dans `%LOCALAPPDATA%\Stark\stark.sqlite` et reste sur l’ordinateur après fermeture de l’application. Le port local `8080` doit être libre.
 
-Tu peux envoyer le ZIP à ton ami par WhatsApp ou tout autre moyen. Il n’a besoin ni de Flutter, ni de Dart, ni de Chrome. Windows peut afficher un avertissement SmartScreen, car cette version n’est pas signée par un certificat de publication. Il faut extraire le ZIP avant de lancer l’exécutable.
+Tu peux envoyer le ZIP ou l’installateur à ton ami par WhatsApp ou tout autre moyen. Il n’a besoin ni de Flutter, ni de Dart, ni de Chrome. Windows peut afficher un avertissement SmartScreen, car cette version n’est pas signée par un certificat de publication. Pour le ZIP, il faut extraire l’archive avant de lancer l’exécutable.
 
 Pour produire une version nommée, crée et pousse un tag comme `v1.0.0` ; le même workflow se lancera automatiquement. Les artefacts manuels restent disponibles pendant 30 jours dans GitHub Actions.
 

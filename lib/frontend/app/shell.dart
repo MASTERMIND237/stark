@@ -227,6 +227,9 @@ class _BarWebShellState extends State<BarWebShell> {
 String _apiUrl() {
   const configured = String.fromEnvironment('STARK_API_URL');
   if (configured.isNotEmpty) return configured;
+  // The native Windows backend binds IPv4 loopback. Avoid `localhost` here:
+  // Wine and some Windows resolver configurations can prefer ::1.
+  if (Uri.base.scheme == 'file') return 'http://127.0.0.1:8080';
   final host = Uri.base.host;
   final safeHost = host.isEmpty || host == '0.0.0.0' ? 'localhost' : host;
   return 'http://$safeHost:8080';
