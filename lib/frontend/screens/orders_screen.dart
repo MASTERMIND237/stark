@@ -886,7 +886,7 @@ class _OrderGroupsSidebarState extends State<_OrderGroupsSidebar> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'Commande #${group['displayNumber']}',
+                                    'Commande #${_formatCommandNumber(group['displayNumber'])}',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w800,
                                     ),

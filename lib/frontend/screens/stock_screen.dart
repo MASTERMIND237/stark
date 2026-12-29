@@ -52,7 +52,7 @@ class _Groups extends StatelessWidget {
                     color: group['status'] == 'closed' ? muted : orange,
                   ),
                   title: Text(
-                    'Commande #${group['displayNumber']} ${group['name'] ?? ''}',
+                    'Commande #${_formatCommandNumber(group['displayNumber'])} ${group['name'] ?? ''}',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   subtitle: Text(
@@ -1369,88 +1369,20 @@ class _ProductDialogState extends State<_ProductDialog> {
   }
 
   Future<void> _chooseImage() async {
-    final input = html.FileUploadInputElement()..accept = 'image/*';
-    input.click();
-    await input.onChange.first;
-    final files = input.files;
-    if (files == null || files.isEmpty || !mounted) return;
-    final file = files.first;
-    if (file.type.isNotEmpty && !file.type.startsWith('image/')) {
-      setState(() => error = 'Choisis un fichier image.');
-      return;
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setState(() => error = 'L’image d’origine ne doit pas dépasser 8 Mo.');
-      return;
-    }
-    final reader = html.FileReader()..readAsDataUrl(file);
-    await reader.onLoad.first;
-    final source = reader.result;
-    if (source is! String) {
-      setState(() => error = 'Impossible de lire cette image.');
-      return;
-    }
-    final image = html.ImageElement()..src = source;
-    await image.onLoad.first;
-    final sourceWidth = image.naturalWidth;
-    final sourceHeight = image.naturalHeight;
-    if (sourceWidth == 0 || sourceHeight == 0) {
-      setState(() => error = 'Cette image ne peut pas être affichée.');
-      return;
-    }
-    final scale = math.min(1.0, 900 / math.max(sourceWidth, sourceHeight));
-    final width = math.max(1, (sourceWidth * scale).round()).toInt();
-    final height = math.max(1, (sourceHeight * scale).round()).toInt();
-    final canvas = html.CanvasElement(width: width, height: height);
-    final canvasContext = canvas.context2D;
-    canvasContext
-      ..fillStyle = '#ffffff'
-      ..fillRect(0, 0, width, height)
-      ..drawImageScaled(image, 0, 0, width, height);
-    final compressed = canvas.toDataUrl('image/jpeg', 0.82);
-    if (!mounted) return;
-    setState(() {
-      if (compressed.length > 3 * 1024 * 1024) {
-        error = 'L’image compressée dépasse la limite de 2 Mo.';
-      } else {
-        imageData = compressed;
+    try {
+      final source = await files.pickAndPrepareImage();
+      if (source == null || !mounted) return;
+      setState(() {
+        imageData = source;
         imageZoom = 1;
         error = null;
-      }
-    });
-  }
-
-  Future<String?> _cropImageToStockCard(String? source, double zoom) async {
-    if (source == null || source.isEmpty || zoom <= 1) return source;
-    final image = html.ImageElement()..src = source;
-    await image.onLoad.first;
-    final sourceWidth = image.naturalWidth.toDouble();
-    final sourceHeight = image.naturalHeight.toDouble();
-    if (sourceWidth <= 0 || sourceHeight <= 0) return source;
-
-    const targetAspect = 1.35;
-    var cropWidth = math.min(sourceWidth, sourceHeight * targetAspect) / zoom;
-    var cropHeight = cropWidth / targetAspect;
-    if (cropHeight > sourceHeight) {
-      cropHeight = sourceHeight / zoom;
-      cropWidth = cropHeight * targetAspect;
+      });
+    } catch (e, stack) {
+      FrontendLog.error('Sélection image produit impossible', e, stack);
+      if (mounted) setState(() => error = e.toString());
     }
-    final left = (sourceWidth - cropWidth) / 2;
-    final top = (sourceHeight - cropHeight) / 2;
-    const outputWidth = 900;
-    final outputHeight = (outputWidth / targetAspect).round();
-    final canvas = html.CanvasElement(width: outputWidth, height: outputHeight);
-    canvas.context2D.drawImageScaledFromSource(
-      image,
-      left,
-      top,
-      cropWidth,
-      cropHeight,
-      0,
-      0,
-      outputWidth,
-      outputHeight,
-    );
-    return canvas.toDataUrl('image/jpeg', 0.84);
   }
+
+  Future<String?> _cropImageToStockCard(String? source, double zoom) =>
+      files.cropImageDataUrl(source, zoom);
 }

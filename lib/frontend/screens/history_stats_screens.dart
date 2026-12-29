@@ -71,7 +71,7 @@ class _History extends StatelessWidget {
                     ListTile(
                       dense: true,
                       title: Text(
-                        'Commande #${order['groupNumber']} · ${order['totalAmount']} F',
+                        'Commande #${_formatCommandNumber(order['groupNumber'])} · ${order['totalAmount']} F',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: Text(
@@ -119,12 +119,11 @@ class _BackupRestoreState extends State<_BackupRestore> {
       FrontendLog.info('Création sauvegarde complète');
       final data = await widget.api.createBackup();
       final encoded = const JsonEncoder.withIndent('  ').convert(data);
-      final blob = html.Blob([encoded], 'application/json;charset=utf-8');
-      final url = html.Url.createObjectUrlFromBlob(blob);
-      html.AnchorElement(href: url)
-        ..setAttribute('download', 'stark-sauvegarde-${_fileStamp()}.json')
-        ..click();
-      html.Url.revokeObjectUrl(url);
+      await files.saveBytes(
+        utf8.encode(encoded),
+        'stark-sauvegarde-${_fileStamp()}.json',
+        'application/json;charset=utf-8',
+      );
       if (mounted) {
         _showNotice(
           context,
@@ -147,20 +146,9 @@ class _BackupRestoreState extends State<_BackupRestore> {
   }
 
   Future<void> _selectBackup() async {
-    final input = html.FileUploadInputElement()
-      ..accept = '.json,application/json';
-    input.click();
-    await input.onChange.first;
-    final files = input.files;
-    if (files == null || files.isEmpty || !mounted) return;
-    final file = files.first;
-    final reader = html.FileReader()..readAsText(file);
-    await reader.onLoad.first;
-    final content = reader.result;
-    if (content is! String) {
-      throw const FormatException('Le fichier sélectionné est illisible.');
-    }
-    final decoded = jsonDecode(content);
+    final file = await files.pickFileBytes(['json']);
+    if (file == null || !mounted) return;
+    final decoded = jsonDecode(utf8.decode(file.bytes));
     if (decoded is! Map<String, dynamic> ||
         decoded['format'] != 'stark-backup') {
       throw const FormatException(
@@ -356,14 +344,11 @@ class _SalesReportsState extends State<_SalesReports> {
     report = widget.api.salesReport(from: from, to: to);
   });
 
-  void _downloadBytes(List<int> bytes, String filename, String mimeType) {
-    final blob = html.Blob([bytes], mimeType);
-    final url = html.Url.createObjectUrlFromBlob(blob);
-    html.AnchorElement(href: url)
-      ..setAttribute('download', filename)
-      ..click();
-    html.Url.revokeObjectUrl(url);
-  }
+  Future<void> _downloadBytes(
+    List<int> bytes,
+    String filename,
+    String mimeType,
+  ) => files.saveBytes(bytes, filename, mimeType);
 
   void _downloadCsv(Map<String, dynamic> data) {
     final rows = <List<String>>[
@@ -391,10 +376,12 @@ class _SalesReportsState extends State<_SalesReports> {
         ],
     ];
     final csv = const ListToCsvConverter(fieldDelimiter: ';').convert(rows);
-    _downloadBytes(
-      csv.codeUnits,
-      'rapport-ventes-${from.toIso8601String().substring(0, 10)}.csv',
-      'text/csv;charset=utf-8',
+    unawaited(
+      _downloadBytes(
+        csv.codeUnits,
+        'rapport-ventes-${from.toIso8601String().substring(0, 10)}.csv',
+        'text/csv;charset=utf-8',
+      ),
     );
   }
 
@@ -448,7 +435,7 @@ class _SalesReportsState extends State<_SalesReports> {
         ],
       ),
     );
-    _downloadBytes(
+    await _downloadBytes(
       await document.save(),
       'rapport-ventes-${from.toIso8601String().substring(0, 10)}.pdf',
       'application/pdf',

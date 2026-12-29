@@ -1,0 +1,41 @@
+name: Windows portable ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Installer les dépendances
+        run: flutter pub get
+
+      - name: Compiler Stark pour Windows
+        run: flutter build windows --release
+
+      - name: Créer l’archive portable
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath stark-windows-x64.zip -CompressionLevel Optimal
+
+      - name: Publier le ZIP comme artefact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stark-windows-x64
+          path: stark-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30

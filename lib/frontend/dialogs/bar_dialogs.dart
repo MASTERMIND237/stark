@@ -204,7 +204,7 @@ class _GroupDetailsDialogLiveState extends State<_GroupDetailsDialogLive> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Commande #${group['displayNumber']} · ${isClosed! ? 'clôturée' : 'active'}',
+                    'Commande #${_formatCommandNumber(group['displayNumber'])} · ${isClosed! ? 'clôturée' : 'active'}',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   Text(
@@ -499,7 +499,9 @@ class _OrderDialogState extends State<_OrderDialog> {
                         for (final group in groups)
                           DropdownMenuItem(
                             value: group['id'] as String,
-                            child: Text('Commande #${group['displayNumber']}'),
+                            child: Text(
+                              'Commande #${_formatCommandNumber(group['displayNumber'])}',
+                            ),
                           ),
                       ],
                       onChanged: (v) => setState(() => groupId = v),

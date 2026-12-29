@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:html' as html;
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -11,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'api_client.dart';
 import 'core/frontend_log.dart';
+import 'platform/file_actions.dart' as files;
 
 part 'app/shell.dart';
 part 'theme/design_tokens.dart';

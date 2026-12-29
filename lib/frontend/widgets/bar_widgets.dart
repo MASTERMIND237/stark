@@ -39,6 +39,11 @@ class _ProductImage extends StatelessWidget {
 
 enum _NoticeKind { info, success, warning, error }
 
+String _formatCommandNumber(Object? value) {
+  final number = int.tryParse('$value');
+  return number == null ? '$value' : number.toString().padLeft(2, '0');
+}
+
 OverlayEntry? _activeNotice;
 Timer? _activeNoticeTimer;
 
