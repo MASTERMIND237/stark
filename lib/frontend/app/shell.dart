@@ -48,10 +48,16 @@ class _StarkAppState extends State<StarkApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: dark ? Brightness.dark : Brightness.light,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: orange,
-          brightness: dark ? Brightness.dark : Brightness.light,
-        ).copyWith(surface: surface, onSurface: ink),
+        colorScheme:
+            ColorScheme.fromSeed(
+              seedColor: orange,
+              brightness: dark ? Brightness.dark : Brightness.light,
+            ).copyWith(
+              primary: orange,
+              onPrimary: Colors.white,
+              surface: surface,
+              onSurface: ink,
+            ),
         scaffoldBackgroundColor: canvas,
         useMaterial3: true,
         fontFamily: 'Arial',
@@ -91,22 +97,17 @@ class _StarkAppState extends State<StarkApp> {
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
-          style: ButtonStyle(
-            backgroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.disabled)
-                  ? unavailable
-                  : states.contains(WidgetState.hovered)
-                  ? orangeHover
-                  : orange,
-            ),
-            foregroundColor: const WidgetStatePropertyAll(Colors.white),
-            minimumSize: const WidgetStatePropertyAll(Size(96, 44)),
-            padding: const WidgetStatePropertyAll(
-              EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            ),
-            elevation: const WidgetStatePropertyAll(1),
-            shape: WidgetStatePropertyAll(
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          style: FilledButton.styleFrom(
+            backgroundColor: orange,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: unavailable,
+            disabledForegroundColor: Colors.white,
+            overlayColor: orangeHover.withValues(alpha: .16),
+            minimumSize: const Size(96, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            elevation: 1,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
             ),
           ),
         ),

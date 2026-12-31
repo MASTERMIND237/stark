@@ -26,11 +26,54 @@ jobs:
         run: flutter pub get
 
       - name: Compiler Stark pour Windows
-        run: flutter build windows --release
+        run: flutter build windows --release --dart-define=STARK_API_URL=http://127.0.0.1:8080
+
+      - name: Vérifier les fichiers Windows requis
+        shell: pwsh
+        run: |
+          $release = Resolve-Path "build/windows/x64/runner/Release"
+          $required = @(
+            "stark.exe",
+            "flutter_windows.dll",
+            "data/flutter_assets/AssetManifest.bin",
+            "data/icudtl.dat"
+          )
+          foreach ($relativePath in $required) {
+            $path = Join-Path $release $relativePath
+            if (-not (Test-Path $path -PathType Leaf)) {
+              throw "Fichier requis absent du bundle Windows : $relativePath"
+            }
+          }
+          Get-ChildItem $release -Force | Select-Object Name, Length, Mode
 
       - name: Créer l’archive portable
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath stark-windows-x64.zip -CompressionLevel Optimal
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $release = (Resolve-Path "build/windows/x64/runner/Release").Path
+          $archive = Join-Path $PWD "stark-windows-x64.zip"
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            $release,
+            $archive,
+            [System.IO.Compression.CompressionLevel]::Optimal,
+            $false
+          )
+          $zip = [System.IO.Compression.ZipFile]::OpenRead($archive)
+          try {
+            foreach ($requiredEntry in @(
+              "stark.exe",
+              "flutter_windows.dll",
+              "data/flutter_assets/AssetManifest.bin",
+              "data/icudtl.dat"
+            )) {
+              if (-not ($zip.Entries | Where-Object FullName -eq $requiredEntry)) {
+                throw "Fichier requis absent du ZIP : $requiredEntry"
+              }
+            }
+            Write-Host "Archive vérifiée : $($zip.Entries.Count) fichiers/dossiers"
+          } finally {
+            $zip.Dispose()
+          }
 
       - name: Installer Inno Setup
         run: choco install innosetup --yes --no-progress
