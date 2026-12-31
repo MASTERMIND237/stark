@@ -48,7 +48,7 @@ class _OrdersState extends State<_Orders> {
   ]);
 
   Future<void> _createOrder({String? groupId}) async {
-    final result = await showDialog<bool>(
+    final result = await showStarkDialog<bool>(
       context: context,
       builder: (_) => _OrderDialog(api: widget.api, initialGroupId: groupId),
     );
@@ -122,7 +122,7 @@ class _OrdersState extends State<_Orders> {
     });
     _dropBusy = true;
     try {
-      final quantity = await showDialog<int>(
+      final quantity = await showStarkDialog<int>(
         context: context,
         builder: (_) => _QuantityDialog(
           productName: '${product['name']}',
@@ -550,7 +550,7 @@ class _OrdersState extends State<_Orders> {
                     api: widget.api,
                     groups: groups,
                     onDropProduct: _dropProductOnCommand,
-                    onDetails: (id) => showDialog(
+                    onDetails: (id) => showStarkDialog(
                       context: context,
                       barrierColor: Colors.transparent,
                       builder: (_) => _GroupDetailsDialogLive(

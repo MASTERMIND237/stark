@@ -155,7 +155,7 @@ class _BackupRestoreState extends State<_BackupRestore> {
         'Ce fichier ne semble pas être une sauvegarde Stark.',
       );
     }
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showStarkDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Restaurer cette sauvegarde ?'),

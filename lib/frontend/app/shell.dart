@@ -58,11 +58,11 @@ class _StarkAppState extends State<StarkApp> {
         cardTheme: CardThemeData(color: surface, elevation: 0),
         dialogTheme: DialogThemeData(
           backgroundColor: surface,
-          elevation: 14,
-          shadowColor: dark ? const Color(0x80000000) : const Color(0x26000000),
+          elevation: 18,
+          shadowColor: dark ? const Color(0xB0000000) : const Color(0x42000000),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
-            side: BorderSide(color: border, width: 1.5),
+            side: BorderSide(color: dialogBorder, width: 2),
           ),
           titleTextStyle: TextStyle(
             color: ink,
@@ -93,10 +93,18 @@ class _StarkAppState extends State<StarkApp> {
         filledButtonTheme: FilledButtonThemeData(
           style: ButtonStyle(
             backgroundColor: WidgetStateProperty.resolveWith(
-              (states) =>
-                  states.contains(WidgetState.hovered) ? orangeHover : orange,
+              (states) => states.contains(WidgetState.disabled)
+                  ? unavailable
+                  : states.contains(WidgetState.hovered)
+                  ? orangeHover
+                  : orange,
             ),
             foregroundColor: const WidgetStatePropertyAll(Colors.white),
+            minimumSize: const WidgetStatePropertyAll(Size(96, 44)),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+            ),
+            elevation: const WidgetStatePropertyAll(1),
             shape: WidgetStatePropertyAll(
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
@@ -193,7 +201,7 @@ class _BarWebShellState extends State<BarWebShell> {
   ];
 
   Future<void> _createGroup() async {
-    final groupId = await showDialog<String>(
+    final groupId = await showStarkDialog<String>(
       context: context,
       builder: (_) => _CreateGroupDialog(api: api),
     );
@@ -202,7 +210,7 @@ class _BarWebShellState extends State<BarWebShell> {
       tab = 1;
       refreshToken++;
     });
-    await showDialog<bool>(
+    await showStarkDialog<bool>(
       context: context,
       builder: (_) => _OrderDialog(api: api, initialGroupId: groupId),
     );

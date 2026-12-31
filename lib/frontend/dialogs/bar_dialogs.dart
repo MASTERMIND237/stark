@@ -170,273 +170,263 @@ class _GroupDetailsDialogLiveState extends State<_GroupDetailsDialogLive> {
   }
 
   @override
-  Widget build(BuildContext context) => BackdropFilter(
-    filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-    child: AlertDialog(
-      title: const Text('Détail de la commande'),
-      content: FutureBuilder<Map<String, dynamic>>(
-        future: details,
-        builder: (_, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting)
-            return const SizedBox(
-              width: 460,
-              height: 140,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          if (snapshot.hasError) return Text(snapshot.error.toString());
-          final group = snapshot.data!;
-          final orders = (group['orders'] as List).cast<Map>();
-          isClosed = group['status'] == 'closed';
-          _currentTotal = group['totalAmount'] as int? ?? 0;
-          if (_amountGroupId != widget.groupId) {
-            _amountGroupId = widget.groupId;
-            _amountPaidController.clear();
-          }
-          final amountPaid = int.tryParse(_amountPaidController.text);
-          final insufficient = amountPaid != null && amountPaid < _currentTotal;
-          final balance = amountPaid == null
-              ? null
-              : (amountPaid - _currentTotal).abs();
-          return SizedBox(
-            width: 650,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Détail de la commande'),
+    content: FutureBuilder<Map<String, dynamic>>(
+      future: details,
+      builder: (_, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting)
+          return const SizedBox(
+            width: 460,
+            height: 140,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        if (snapshot.hasError) return Text(snapshot.error.toString());
+        final group = snapshot.data!;
+        final orders = (group['orders'] as List).cast<Map>();
+        isClosed = group['status'] == 'closed';
+        _currentTotal = group['totalAmount'] as int? ?? 0;
+        if (_amountGroupId != widget.groupId) {
+          _amountGroupId = widget.groupId;
+          _amountPaidController.clear();
+        }
+        final amountPaid = int.tryParse(_amountPaidController.text);
+        final insufficient = amountPaid != null && amountPaid < _currentTotal;
+        final balance = amountPaid == null
+            ? null
+            : (amountPaid - _currentTotal).abs();
+        return SizedBox(
+          width: 650,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Commande #${_formatCommandNumber(group['displayNumber'])} · ${isClosed! ? 'clôturée' : 'active'}',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  'Total : ${group['totalAmount']} F',
+                  style: TextStyle(color: muted),
+                ),
+                const Divider(),
+                if (orders.isEmpty)
                   Text(
-                    'Commande #${_formatCommandNumber(group['displayNumber'])} · ${isClosed! ? 'clôturée' : 'active'}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    'Total : ${group['totalAmount']} F',
+                    'Aucune commande enregistrée.',
                     style: TextStyle(color: muted),
                   ),
-                  const Divider(),
-                  if (orders.isEmpty)
-                    Text(
-                      'Aucune commande enregistrée.',
-                      style: TextStyle(color: muted),
+                for (final order in orders)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '${order['totalAmount']} F · ${order['status'] == 'cancelled' ? 'annulée' : 'validée'}',
                     ),
-                  for (final order in orders)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        '${order['totalAmount']} F · ${order['status'] == 'cancelled' ? 'annulée' : 'validée'}',
-                      ),
-                      subtitle: Text(
-                        (order['items'] as List)
-                            .map(
-                              (item) =>
-                                  '${item['quantity']} × ${item['productName']}',
-                            )
-                            .join('\n'),
-                      ),
-                      trailing: order['status'] == 'validated'
-                          ? IconButton(
-                              tooltip: 'Annuler la commande',
-                              icon: const Icon(
-                                Icons.cancel_outlined,
-                                color: Colors.red,
-                              ),
-                              onPressed: () async {
-                                await widget.api.cancelOrder(
-                                  order['id'] as String,
-                                );
-                                _reload();
-                              },
-                            )
-                          : null,
+                    subtitle: Text(
+                      (order['items'] as List)
+                          .map(
+                            (item) =>
+                                '${item['quantity']} × ${item['productName']}',
+                          )
+                          .join('\n'),
                     ),
-                  if (!isClosed!) ...[
-                    const Divider(height: 24),
-                    const Text(
-                      'Encaissement',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                      ),
+                    trailing: order['status'] == 'validated'
+                        ? IconButton(
+                            tooltip: 'Annuler la commande',
+                            icon: const Icon(
+                              Icons.cancel_outlined,
+                              color: Colors.red,
+                            ),
+                            onPressed: () async {
+                              await widget.api.cancelOrder(
+                                order['id'] as String,
+                              );
+                              _reload();
+                            },
+                          )
+                        : null,
+                  ),
+                if (!isClosed!) ...[
+                  const Divider(height: 24),
+                  const Text(
+                    'Encaissement',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Total à payer : $_currentTotal F',
+                    style: TextStyle(
+                      color: ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Total à payer : $_currentTotal F',
-                      style: TextStyle(
-                        color: ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _amountPaidController,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 14),
-                    TextField(
-                      controller: _amountPaidController,
-                      autofocus: true,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      onChanged: (_) => setState(() => paymentError = null),
-                      onSubmitted: (_) {
-                        if (!closing &&
-                            amountPaid != null &&
-                            amountPaid >= _currentTotal) {
-                          _changeGroupStatus();
-                        }
-                      },
-                      decoration: InputDecoration(
-                        labelText: 'Montant payé par le client (F)',
-                        hintText: 'Saisir le montant reçu',
-                        labelStyle: const TextStyle(fontSize: 15),
-                        hintStyle: TextStyle(fontSize: 14, color: muted),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 18,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.payments_outlined,
-                          size: 24,
-                        ),
-                        errorText: paymentError,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
+                    onChanged: (_) => setState(() => paymentError = null),
+                    onSubmitted: (_) {
+                      if (!closing &&
+                          amountPaid != null &&
+                          amountPaid >= _currentTotal) {
+                        _changeGroupStatus();
+                      }
+                    },
+                    decoration: InputDecoration(
+                      labelText: 'Montant payé par le client (F)',
+                      hintText: 'Saisir le montant reçu',
+                      labelStyle: const TextStyle(fontSize: 15),
+                      hintStyle: TextStyle(fontSize: 14, color: muted),
+                      contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 14,
+                        vertical: 18,
                       ),
-                      decoration: BoxDecoration(
-                        color: insufficient ? dangerTint : successTint,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: insufficient
-                              ? const Color(0xFFEBC6C6)
-                              : const Color(0xFFB9D8C5),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            insufficient
-                                ? 'Montant manquant'
-                                : 'Monnaie à rendre',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            balance == null ? '—' : '$balance F',
-                            style: TextStyle(
-                              color: insufficient ? danger : success,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
+                      prefixIcon: const Icon(Icons.payments_outlined, size: 24),
+                      errorText: paymentError,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: insufficient ? dangerTint : successTint,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: insufficient
+                            ? const Color(0xFFEBC6C6)
+                            : const Color(0xFFB9D8C5),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    Row(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        FilledButton.icon(
-                          onPressed: () =>
-                              setState(() => paymentMethod = 'cash'),
-                          icon: Icon(
-                            paymentMethod == 'cash'
-                                ? Icons.check_circle_outline
-                                : Icons.point_of_sale_outlined,
-                          ),
-                          label: const Text('Caisse'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(120, 48),
-                            textStyle: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        Text(
+                          insufficient
+                              ? 'Montant manquant'
+                              : 'Monnaie à rendre',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        OutlinedButton.icon(
-                          onPressed: () =>
-                              setState(() => paymentMethod = 'mobile_money'),
-                          icon: Icon(
-                            paymentMethod == 'mobile_money'
-                                ? Icons.check_circle_outline
-                                : Icons.phone_android_outlined,
-                          ),
-                          label: const Text('Mobile Money'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(170, 48),
-                            textStyle: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            foregroundColor: ink,
-                            side: BorderSide(
-                              color: paymentMethod == 'mobile_money'
-                                  ? ink
-                                  : border,
-                              width: paymentMethod == 'mobile_money' ? 1.5 : 1,
-                            ),
+                        Text(
+                          balance == null ? '—' : '$balance F',
+                          style: TextStyle(
+                            color: insufficient ? danger : success,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ],
                     ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-      actions: [
-        if (isClosed == true)
-          TextButton(
-            onPressed: closing ? null : _changeGroupStatus,
-            child: Text(closing ? 'Réouverture…' : 'Réouvrir la commande'),
-          ),
-        if (isClosed != true)
-          FilledButton(
-            onPressed: closing ? null : _changeGroupStatus,
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFFF1DEDE),
-              foregroundColor: const Color(0xFF895858),
-              side: const BorderSide(color: Color(0xFFDC2626), width: 1),
-              minimumSize: const Size(120, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (closing) ...[
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: surface,
-                    ),
                   ),
-                  const SizedBox(width: 8),
-                ] else ...[
-                  const Icon(Icons.lock_outline, size: 18),
-                  const SizedBox(width: 8),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => setState(() => paymentMethod = 'cash'),
+                        icon: Icon(
+                          paymentMethod == 'cash'
+                              ? Icons.check_circle_outline
+                              : Icons.point_of_sale_outlined,
+                        ),
+                        label: const Text('Caisse'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(120, 48),
+                          textStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            setState(() => paymentMethod = 'mobile_money'),
+                        icon: Icon(
+                          paymentMethod == 'mobile_money'
+                              ? Icons.check_circle_outline
+                              : Icons.phone_android_outlined,
+                        ),
+                        label: const Text('Mobile Money'),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(170, 48),
+                          textStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          foregroundColor: ink,
+                          side: BorderSide(
+                            color: paymentMethod == 'mobile_money'
+                                ? ink
+                                : border,
+                            width: paymentMethod == 'mobile_money' ? 1.5 : 1,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
-                Text(closing ? 'Clôture…' : 'Clôturer'),
               ],
             ),
           ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Fermer'),
-        ),
-      ],
+        );
+      },
     ),
+    actions: [
+      if (isClosed == true)
+        TextButton(
+          onPressed: closing ? null : _changeGroupStatus,
+          child: Text(closing ? 'Réouverture…' : 'Réouvrir la commande'),
+        ),
+      if (isClosed != true)
+        FilledButton(
+          onPressed: closing ? null : _changeGroupStatus,
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFF1DEDE),
+            foregroundColor: const Color(0xFF895858),
+            side: const BorderSide(color: Color(0xFFDC2626), width: 1),
+            minimumSize: const Size(120, 44),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (closing) ...[
+                SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: surface,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ] else ...[
+                const Icon(Icons.lock_outline, size: 18),
+                const SizedBox(width: 8),
+              ],
+              Text(closing ? 'Clôture…' : 'Clôturer'),
+            ],
+          ),
+        ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Fermer'),
+      ),
+    ],
   );
 }
 

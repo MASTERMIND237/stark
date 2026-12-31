@@ -37,7 +37,7 @@ class _Groups extends StatelessWidget {
               for (final group in groups)
                 ListTile(
                   onTap: detailed
-                      ? () => showDialog(
+                      ? () => showStarkDialog(
                           context: context,
                           barrierColor: Colors.transparent,
                           builder: (_) => _GroupDetailsDialogLive(
@@ -101,7 +101,7 @@ class _ProductCatalogState extends State<_ProductCatalog> {
   String categoryFilter = 'Toutes';
 
   Future<void> _edit([Map<String, dynamic>? product]) async {
-    final result = await showDialog<bool>(
+    final result = await showStarkDialog<bool>(
       context: context,
       barrierColor: Colors.transparent,
       builder: (_) => _ProductDialog(api: widget.api, product: product),
@@ -110,7 +110,7 @@ class _ProductCatalogState extends State<_ProductCatalog> {
   }
 
   Future<void> _movement(Map<String, dynamic> product, String type) async {
-    final result = await showDialog<bool>(
+    final result = await showStarkDialog<bool>(
       context: context,
       builder: (_) =>
           _StockMovementDialog(api: widget.api, product: product, type: type),
@@ -166,7 +166,7 @@ class _ProductCatalogState extends State<_ProductCatalog> {
   }
 
   Future<void> _history() async {
-    await showDialog(
+    await showStarkDialog(
       context: context,
       builder: (_) => _MovementHistoryDialog(api: widget.api),
     );
@@ -410,56 +410,53 @@ class _StockSummarySidebar extends StatelessWidget {
     bool showValue = false,
   }) {
     final isReorderList = title == 'Produits à commander';
-    showDialog<void>(
+    showStarkDialog<void>(
       context: context,
       barrierColor: Colors.transparent,
-      builder: (_) => BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-        child: AlertDialog(
-          backgroundColor: surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-            side: BorderSide(
-              color: isReorderList ? const Color(0xFFDC2626) : border,
-              width: 1,
-            ),
+      builder: (_) => AlertDialog(
+        backgroundColor: surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(
+            color: isReorderList ? const Color(0xFFDC2626) : dialogBorder,
+            width: 1.5,
           ),
-          title: Text(title),
-          icon: isReorderList ? Icon(Icons.error_outline, color: danger) : null,
-          content: SizedBox(
-            width: 460,
-            height: 420,
-            child: products.isEmpty
-                ? const Text('Aucun produit.')
-                : ListView.separated(
-                    itemCount: products.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (_, index) {
-                      final p = products[index];
-                      final quantity = p['stockQuantity'] as int;
-                      final itemValue = quantity * (p['salePrice'] as int);
-                      return ListTile(
-                        title: Text(
-                          '${p['name']}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: Text(
-                          '${p['category']} · $quantity ${p['stockUnit']}',
-                        ),
-                        trailing: Text(
-                          showValue ? '$itemValue F' : '${p['salePrice']} F',
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Fermer'),
-            ),
-          ],
         ),
+        title: Text(title),
+        icon: isReorderList ? Icon(Icons.error_outline, color: danger) : null,
+        content: SizedBox(
+          width: 460,
+          height: 420,
+          child: products.isEmpty
+              ? const Text('Aucun produit.')
+              : ListView.separated(
+                  itemCount: products.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (_, index) {
+                    final p = products[index];
+                    final quantity = p['stockQuantity'] as int;
+                    final itemValue = quantity * (p['salePrice'] as int);
+                    return ListTile(
+                      title: Text(
+                        '${p['name']}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '${p['category']} · $quantity ${p['stockUnit']}',
+                      ),
+                      trailing: Text(
+                        showValue ? '$itemValue F' : '${p['salePrice']} F',
+                      ),
+                    );
+                  },
+                ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer'),
+          ),
+        ],
       ),
     );
   }
@@ -821,120 +818,116 @@ class _MovementHistoryDialogState extends State<_MovementHistoryDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => BackdropFilter(
-    filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-    child: AlertDialog(
-      title: const Text('Historique des mouvements de stock'),
-      content: FutureBuilder<List<Map<String, dynamic>>>(
-        future: history,
-        builder: (_, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const SizedBox(
-              width: 620,
-              height: 480,
-              child: Center(child: CircularProgressIndicator()),
-            );
-          }
-          if (snapshot.hasError) return Text(snapshot.error.toString());
-          final movements = cleared ? <Map<String, dynamic>>[] : snapshot.data!;
-          final chronological = movements.reversed.toList();
-          final chartMovements = chronological.length > 14
-              ? chronological.sublist(chronological.length - 14)
-              : chronological;
-          return SizedBox(
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Historique des mouvements de stock'),
+    content: FutureBuilder<List<Map<String, dynamic>>>(
+      future: history,
+      builder: (_, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox(
             width: 620,
             height: 480,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Affichage',
-                        style: TextStyle(fontWeight: FontWeight.w800),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError) return Text(snapshot.error.toString());
+        final movements = cleared ? <Map<String, dynamic>>[] : snapshot.data!;
+        final chronological = movements.reversed.toList();
+        final chartMovements = chronological.length > 14
+            ? chronological.sublist(chronological.length - 14)
+            : chronological;
+        return SizedBox(
+          width: 620,
+          height: 480,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Affichage',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  for (final option in const [
+                    ('list', 'Liste', Icons.view_list_outlined),
+                    ('bars', 'Barres', Icons.bar_chart_outlined),
+                    ('line', 'Courbe', Icons.show_chart_outlined),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(left: 5),
+                      child: ChoiceChip(
+                        label: Text(option.$2),
+                        avatar: Icon(option.$3, size: 16),
+                        selected: display == option.$1,
+                        onSelected: (_) => setState(() => display = option.$1),
                       ),
                     ),
-                    for (final option in const [
-                      ('list', 'Liste', Icons.view_list_outlined),
-                      ('bars', 'Barres', Icons.bar_chart_outlined),
-                      ('line', 'Courbe', Icons.show_chart_outlined),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(left: 5),
-                        child: ChoiceChip(
-                          label: Text(option.$2),
-                          avatar: Icon(option.$3, size: 16),
-                          selected: display == option.$1,
-                          onSelected: (_) =>
-                              setState(() => display = option.$1),
-                        ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: movements.isEmpty
+                    ? const Center(child: Text('Aucun mouvement enregistré.'))
+                    : display == 'list'
+                    ? ListView.builder(
+                        itemCount: movements.length,
+                        itemBuilder: (_, index) {
+                          final movement = movements[index];
+                          final delta = movement['quantityDelta'] as int;
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            color: surface,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(cardRadius),
+                              side: cardBorder,
+                            ),
+                            child: ListTile(
+                              leading: Icon(
+                                delta >= 0
+                                    ? Icons.arrow_downward
+                                    : Icons.arrow_upward,
+                                color: delta >= 0 ? success : danger,
+                              ),
+                              title: Text(
+                                '${movement['movementType']} · ${delta >= 0 ? '+' : ''}$delta',
+                              ),
+                              subtitle: Text(
+                                'Stock après : ${movement['quantityAfter']} · ${movement['reason'] ?? 'Sans motif'}',
+                              ),
+                              trailing: Text(
+                                '${movement['createdAt']}'.replaceFirst(
+                                  'T',
+                                  '\n',
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      )
+                    : _StockMovementChart(
+                        movements: chartMovements,
+                        asLine: display == 'line',
                       ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: movements.isEmpty
-                      ? const Center(child: Text('Aucun mouvement enregistré.'))
-                      : display == 'list'
-                      ? ListView.builder(
-                          itemCount: movements.length,
-                          itemBuilder: (_, index) {
-                            final movement = movements[index];
-                            final delta = movement['quantityDelta'] as int;
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 8),
-                              color: surface,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(cardRadius),
-                                side: cardBorder,
-                              ),
-                              child: ListTile(
-                                leading: Icon(
-                                  delta >= 0
-                                      ? Icons.arrow_downward
-                                      : Icons.arrow_upward,
-                                  color: delta >= 0 ? success : danger,
-                                ),
-                                title: Text(
-                                  '${movement['movementType']} · ${delta >= 0 ? '+' : ''}$delta',
-                                ),
-                                subtitle: Text(
-                                  'Stock après : ${movement['quantityAfter']} · ${movement['reason'] ?? 'Sans motif'}',
-                                ),
-                                trailing: Text(
-                                  '${movement['createdAt']}'.replaceFirst(
-                                    'T',
-                                    '\n',
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        )
-                      : _StockMovementChart(
-                          movements: chartMovements,
-                          asLine: display == 'line',
-                        ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-      actions: [
-        TextButton(
-          style: _cancelButtonStyle,
-          onPressed: () => setState(() => cleared = true),
-          child: const Text('Clear'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Fermer'),
-        ),
-      ],
+              ),
+            ],
+          ),
+        );
+      },
     ),
+    actions: [
+      TextButton(
+        style: _cancelButtonStyle,
+        onPressed: () => setState(() => cleared = true),
+        child: const Text('Clear'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Fermer'),
+      ),
+    ],
   );
 }
 
@@ -1144,168 +1137,160 @@ class _ProductDialogState extends State<_ProductDialog> {
           !productCategories.contains(category.text))
         category.text,
     }.toList();
-    return BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-      child: AlertDialog(
-        title: Text(
-          widget.product == null ? 'Nouveau produit' : 'Modifier le produit',
-        ),
-        content: SizedBox(
-          width: dialogWidth,
-          height: dialogHeight,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: AspectRatio(
-                    // Les vignettes Stock réservent environ ce ratio à l’image.
-                    aspectRatio: 1.35,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: _imagePreview(),
-                    ),
+    return AlertDialog(
+      title: Text(
+        widget.product == null ? 'Nouveau produit' : 'Modifier le produit',
+      ),
+      content: SizedBox(
+        width: dialogWidth,
+        height: dialogHeight,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: AspectRatio(
+                  // Les vignettes Stock réservent environ ce ratio à l’image.
+                  aspectRatio: 1.35,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: _imagePreview(),
                   ),
                 ),
-                const SizedBox(height: 12),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: saving ? null : _chooseImage,
+                    icon: const Icon(Icons.upload_outlined),
+                    label: Text(
+                      imageData == null || imageData!.isEmpty
+                          ? 'Ajouter une image'
+                          : 'Changer l’image',
+                    ),
+                  ),
+                  if (imageData != null && imageData!.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    IconButton(
+                      tooltip: 'Retirer l’image',
+                      onPressed: saving
+                          ? null
+                          : () => setState(() => imageData = ''),
+                      icon: Icon(Icons.delete_outline, color: danger),
+                    ),
+                  ],
+                ],
+              ),
+              if (imageData != null && imageData!.isNotEmpty) ...[
+                const SizedBox(height: 8),
                 Row(
                   children: [
-                    OutlinedButton.icon(
-                      onPressed: saving ? null : _chooseImage,
-                      icon: const Icon(Icons.upload_outlined),
-                      label: Text(
-                        imageData == null || imageData!.isEmpty
-                            ? 'Ajouter une image'
-                            : 'Changer l’image',
+                    Icon(Icons.zoom_in_outlined, size: 18, color: muted),
+                    const SizedBox(width: 8),
+                    Text('Cadrage', style: TextStyle(color: muted)),
+                    Expanded(
+                      child: Slider(
+                        min: 1,
+                        max: 3,
+                        divisions: 20,
+                        label: '${imageZoom.toStringAsFixed(1)}×',
+                        value: imageZoom,
+                        onChanged: (value) => setState(() => imageZoom = value),
                       ),
                     ),
-                    if (imageData != null && imageData!.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Retirer l’image',
-                        onPressed: saving
-                            ? null
-                            : () => setState(() => imageData = ''),
-                        icon: Icon(Icons.delete_outline, color: danger),
-                      ),
-                    ],
+                    IconButton(
+                      tooltip: 'Réinitialiser le cadrage',
+                      onPressed: imageZoom == 1
+                          ? null
+                          : () => setState(() => imageZoom = 1),
+                      icon: const Icon(Icons.crop_free),
+                    ),
                   ],
                 ),
-                if (imageData != null && imageData!.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Icon(Icons.zoom_in_outlined, size: 18, color: muted),
-                      const SizedBox(width: 8),
-                      Text('Cadrage', style: TextStyle(color: muted)),
-                      Expanded(
-                        child: Slider(
-                          min: 1,
-                          max: 3,
-                          divisions: 20,
-                          label: '${imageZoom.toStringAsFixed(1)}×',
-                          value: imageZoom,
-                          onChanged: (value) =>
-                              setState(() => imageZoom = value),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Réinitialiser le cadrage',
-                        onPressed: imageZoom == 1
-                            ? null
-                            : () => setState(() => imageZoom = 1),
-                        icon: const Icon(Icons.crop_free),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 12),
-                TextField(
-                  controller: name,
-                  autofocus: true,
-                  decoration: const InputDecoration(labelText: 'Nom'),
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: categories.contains(category.text)
-                      ? category.text
-                      : null,
-                  decoration: const InputDecoration(labelText: 'Catégorie'),
-                  items: [
-                    for (final item in categories)
-                      DropdownMenuItem(value: item, child: Text(item)),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) setState(() => category.text = value);
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: price,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Prix de vente (F)',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: purchasePrice,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Coût d’achat (F)',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: unit,
-                  decoration: const InputDecoration(
-                    labelText: 'Unité de stock',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: threshold,
-                  keyboardType: TextInputType.number,
-                  onSubmitted: widget.product == null ? null : (_) => _save(),
-                  decoration: const InputDecoration(
-                    labelText: 'Seuil d’alerte',
-                  ),
-                ),
-                if (widget.product == null) const SizedBox(height: 12),
-                if (widget.product == null)
-                  TextField(
-                    controller: stock,
-                    keyboardType: TextInputType.number,
-                    onSubmitted: saving ? null : (_) => _save(),
-                    decoration: const InputDecoration(
-                      labelText: 'Quantité initiale',
-                    ),
-                  ),
-                if (error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      error!,
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                  ),
               ],
-            ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: name,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: 'Nom'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: categories.contains(category.text)
+                    ? category.text
+                    : null,
+                decoration: const InputDecoration(labelText: 'Catégorie'),
+                items: [
+                  for (final item in categories)
+                    DropdownMenuItem(value: item, child: Text(item)),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => category.text = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: price,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Prix de vente (F)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: purchasePrice,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Coût d’achat (F)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: unit,
+                decoration: const InputDecoration(labelText: 'Unité de stock'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: threshold,
+                keyboardType: TextInputType.number,
+                onSubmitted: widget.product == null ? null : (_) => _save(),
+                decoration: const InputDecoration(labelText: 'Seuil d’alerte'),
+              ),
+              if (widget.product == null) const SizedBox(height: 12),
+              if (widget.product == null)
+                TextField(
+                  controller: stock,
+                  keyboardType: TextInputType.number,
+                  onSubmitted: saving ? null : (_) => _save(),
+                  decoration: const InputDecoration(
+                    labelText: 'Quantité initiale',
+                  ),
+                ),
+              if (error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    error!,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            style: _cancelButtonStyle,
-            onPressed: saving ? null : () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: saving ? null : _save,
-            child: Text(saving ? 'Enregistrement…' : 'Enregistrer'),
-          ),
-        ],
       ),
+      actions: [
+        TextButton(
+          style: _cancelButtonStyle,
+          onPressed: saving ? null : () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: saving ? null : _save,
+          child: Text(saving ? 'Enregistrement…' : 'Enregistrer'),
+        ),
+      ],
     );
   }
 

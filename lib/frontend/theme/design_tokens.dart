@@ -15,6 +15,8 @@ Color get canvas =>
 Color get surface => StarkPalette.dark ? const Color(0xFF202020) : Colors.white;
 Color get border =>
     StarkPalette.dark ? const Color(0xFF3B3B3B) : const Color(0xFFE5E5E5);
+Color get dialogBorder =>
+    StarkPalette.dark ? const Color(0xFF626262) : const Color(0xFFB9B9B9);
 Color get surfaceSecondary =>
     StarkPalette.dark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5);
 Color get selectionTint =>
